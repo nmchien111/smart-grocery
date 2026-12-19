@@ -52,7 +52,7 @@ export interface ObjectTableProps extends Omit<
   onShowProgress?: (record: any) => void;
 }
 
-const projectName = "CGRVINA";
+const projectName = "smart-grocery";
 
 const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
   columns,
@@ -85,7 +85,7 @@ const TableColumnConfig: React.FC<TableColumnConfigProps> = ({
   const fullTableKey = `${projectName}-${tableKey}`;
   const [expandedRowKeys, setExpandedRowKeys] = useState<React.Key[]>([]);
   const [configColumns, setConfigColumns] = useState<ColumnsConfigType>(() =>
-    getInitialConfigColumns(columns, fullTableKey),
+    getInitialConfigColumns(columns, fullTableKey, `CGRVINA-${tableKey}`),
   );
   const [finalColumns, setFinalColumns] = useState<TableColumnsType>([]);
   const { info } = useGlobalData();

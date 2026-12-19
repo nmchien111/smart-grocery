@@ -50,6 +50,10 @@ const privateRoutes: {
     path: privateRoutesName.dashboard,
     component: desktopPage.DashboardPage,
   },
+  {
+    path: privateRoutesName.setting,
+    component: desktopPage.SettingPage,
+  },
 
   {
     path: privateRoutesName.inventories.ingredient,

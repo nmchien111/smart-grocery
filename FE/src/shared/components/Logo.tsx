@@ -4,6 +4,7 @@ import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { icons } from "@/shared/assets/icons";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { privateRoutesName } from "@/shared/constants/routerName";
+import { PROJECT_NAME } from "@/shared/constants/enum";
 
 const logoStyle: React.CSSProperties = {
   position: "sticky",
@@ -33,8 +34,8 @@ const Logo: React.FC = () => {
     <div className={`h-14 ${horizontal ? "pr-8" : ""}`} style={logoStyle}>
       <div
         className={`flex ${
-          horizontal ? "" : !collapsed ? "pr-[70px]" : "pr-[28px]"
-        } pl-[28px] gap-2 items-center relative h-full w-full select-none `}
+          horizontal ? "" : "pr-[28px]"
+        } pl-4 gap-2 items-center relative h-full w-full select-none `}
       >
         <div
           className={`
@@ -43,7 +44,9 @@ const Logo: React.FC = () => {
           onClick={() => navigate(privateRoutesName.dashboard)}
         >
           <img src={icons.logo} alt="Logo" className="w-7" />
-          {showLogoText && <span className="font-mono font-bold text-xl slide-left">Cocodeli</span>}
+          {showLogoText && (
+            <span className="font-mono font-bold text-base whitespace-nowrap slide-left">{PROJECT_NAME}</span>
+          )}
         </div>
         <div
           className={`absolute flex right-[14px] top-[90vh] w-7 h-7 cursor-pointer justify-center items-center rounded-[8px] border border-black/5 dark:border-gray-700/50 ${

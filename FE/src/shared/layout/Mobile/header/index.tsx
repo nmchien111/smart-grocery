@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import React from "react";
 import { Layout, Button } from "antd";
 import CustomTitle from "./components/Title";
@@ -37,7 +36,7 @@ const AppHeader: React.FC = () => {
   return (
     <Header
       className="
-      bg-panel m-0 h-12 md:my-3 md:h-16 flex flex-row justify-between items-center
+      bg-panel m-0 h-12 shrink-0 md:my-3 md:h-16 flex flex-row justify-between items-center
       p-3 md:p-0 border-b select-none"
     >
       <div className="h-8 w-8">

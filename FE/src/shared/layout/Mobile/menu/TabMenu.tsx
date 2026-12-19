@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Dropdown, MenuProps } from "antd";
 import { sideBarMenuItem } from "@/shared/layout/Private/sidebar/components/MenuItem";
@@ -28,25 +28,20 @@ const MobileTabMenu: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const menuItems = sideBarMenuItem();
-  const [indicatorLeft, setIndicatorLeft] = useState<number>(2);
-  const [indicatorWidth, setIndicatorWidth] = useState<number>(window.innerWidth / 5 - 4);
-
   // Tách tab phẳng
   const allFlatTabs = menuItems.filter((item: any) => !item.children);
   const flatTabs = allFlatTabs.slice(0, 4); // chỉ lấy 4 tab
   const overflowTabs = allFlatTabs.slice(4); // phần dư
 
-  // Tìm tab có children (ví dụ: Thiết lập)
-  const setupTab: any = menuItems.find((item: any) => item.children);
-
-  // Gộp children gốc + overflow vào "Khác"
+  // Gộp các nhóm và tab dư vào "Khác"
   const otherItems = [
     ...overflowTabs.map((tab: any) => ({
       key: tab.key,
       label: (tab.label as any)?.props?.children ?? tab.key,
     })),
-    ...(setupTab?.children || []),
-  ];
+    ...menuItems.flatMap((item) => (item && "children" in item ? item.children || [] : [])),
+    { key: privateRoutesName.setting, label: "Cài đặt" },
+  ].filter(Boolean);
 
   const setupMenu: MenuProps = {
     items: otherItems,
@@ -56,65 +51,54 @@ const MobileTabMenu: React.FC = () => {
   const isActivePathCategories = () =>
     otherItems.some((child: any) => location.pathname.startsWith(child.key.toString()));
 
-  const handleTabClick = (index: number, path: string) => {
-    setIndicatorLeft(index * (window.innerWidth / 5) + 2);
-    navigate(path);
-  };
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIndicatorWidth(window.innerWidth / 5 - 4);
-    };
-    window.addEventListener("resize", handleResize);
-    handleResize();
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    const activeIndex = flatTabs.findIndex((tab: any) => {
-      return isActivePath(tab.key);
-    });
-    if (activeIndex !== -1) {
-      setIndicatorLeft(activeIndex * (window.innerWidth / 5) + 2);
-    } else if (isActivePathCategories()) {
-      setIndicatorLeft(flatTabs.length * (window.innerWidth / 5) + 2);
-    }
-  }, [location.pathname, indicatorWidth, flatTabs]);
+  const activeTab = flatTabs.findIndex((tab: any) => isActivePath(tab.key));
+  const activeIndex = activeTab !== -1 ? activeTab : isActivePathCategories() ? flatTabs.length : -1;
+  const tabCount = flatTabs.length + (otherItems.length > 0 ? 1 : 0);
 
   return (
-    <div className="z-50 bg-panel border-t border-gray-200 shadow-md md:hidden">
+    <div className="z-50 shrink-0 bg-panel border-t border-gray-200 shadow-md md:hidden">
       <div className="flex justify-around pt-2 pb-4 relative">
-        <div
-          className="bg-gradient-to-r from-primary to-primary/85
-          absolute rounded-lg transition-all ease-in-out duration-500 w-[70px] h-11 top-1 z-0"
-          style={{ left: indicatorLeft, width: indicatorWidth }}
-        />
-
-        {flatTabs.map((tab: any, idx: number) => (
+        {activeIndex >= 0 && tabCount > 0 && (
           <div
+            className="bg-gradient-to-r from-primary to-primary/85
+            absolute rounded-lg transition-all ease-in-out duration-500 h-11 top-1 z-0"
+            style={{
+              left: `calc(${(activeIndex * 100) / tabCount}% + 2px)`,
+              width: `calc(${100 / tabCount}% - 4px)`,
+            }}
+          />
+        )}
+
+        {flatTabs.map((tab: any) => (
+          <button
+            type="button"
             key={tab.key}
-            onClick={() => handleTabClick(idx, tab.key.toString())}
+            onClick={() => navigate(tab.key.toString())}
+            aria-current={isActivePath(tab.key) ? "page" : undefined}
             className={`flex-1 flex flex-col items-center text-xs z-10 transition-all ease-in-out duration-500 ${
               isActivePath(tab.key) ? "text-white font-normal" : "text-gray-500"
             }`}
           >
-            {tab.icon}
+            <span className="flex h-[25px] w-[25px] items-center justify-center [&>svg]:h-full [&>svg]:w-full">
+              {tab.icon}
+            </span>
             <span className="h-[16px] leading-none">
               {(tab.label as any)?.props?.children ?? tab.key}
             </span>
-          </div>
+          </button>
         ))}
 
         {otherItems.length > 0 && (
           <Dropdown menu={setupMenu} placement="topRight" trigger={["click"]}>
-            <div
+            <button
+              type="button"
               className={`flex-1 flex flex-col items-center text-xs z-10 ${
                 isActivePathCategories() ? "text-white font-normal" : "text-gray-500"
               } cursor-pointer`}
             >
               <Icon icon="bx:category" height="25" />
               <span className="h-[16px] leading-none">Khác</span>
-            </div>
+            </button>
           </Dropdown>
         )}
       </div>

@@ -1,4 +1,4 @@
-export const PROJECT_NAME = import.meta.env.VITE_PROJECT_NAME || "iTomo Soft";
+export const PROJECT_NAME = import.meta.env.VITE_PROJECT_NAME || "Smart Grocery";
 export const DEFAULT_ERROR = "Đã xảy ra lỗi không xác định, vui lòng thử lại sau.";
 
 export enum TimeFormat {

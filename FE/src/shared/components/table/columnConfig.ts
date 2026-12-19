@@ -3,8 +3,10 @@ import { ColumnsConfigType } from "./handleColumnSelector";
 export const getInitialConfigColumns = (
   columns: ColumnsConfigType,
   tableKey: string,
+  legacyTableKey?: string,
 ): ColumnsConfigType => {
-  const savedConfig = localStorage.getItem(tableKey);
+  const savedConfig =
+    localStorage.getItem(tableKey) || (legacyTableKey ? localStorage.getItem(legacyTableKey) : null);
   if (!savedConfig) return columns;
 
   const savedColumns = JSON.parse(savedConfig) as {

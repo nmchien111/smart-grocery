@@ -81,7 +81,7 @@ export const routeTitleMap: RouteTitleMap = {
 
   setting: {
     path: privateRoutesName.setting,
-    title: "Cài đặt hiển thị",
+    title: "Cài đặt",
     subtitle: "Tùy chỉnh cài đặt hiển thị của bạn",
   },
 

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import viVN from "antd/es/locale/vi_VN";
 import localConfig from "../localeConfig";
@@ -14,6 +14,7 @@ import NotFoundPage from "./shared/pages/Public/error/NotFound/NotFoundPage";
 import PublicLayout from "./shared/layout/Public";
 import AuthMiddleware from "./shared/middleware/AuthMiddleware";
 import PrivateLayout from "./shared/layout/Private";
+import MobileLayout from "./shared/layout/Mobile";
 
 dayjs.locale("vi");
 
@@ -32,6 +33,8 @@ async function setDeviceId() {
 const App: React.FC = () => {
   const { themeMode, handleSetIsMobile } = useGlobalData();
   const { getInfo } = useAuth();
+  const [isMobile, setIsMobile] = useState(() => window.innerWidth < 768);
+  const ResponsiveLayout = isMobile ? MobileLayout : PrivateLayout;
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
@@ -52,6 +55,8 @@ const App: React.FC = () => {
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", themeMode === "dark");
+    document.documentElement.setAttribute("data-theme", themeMode);
+    document.body.classList.toggle("darkmode", themeMode === "dark");
   }, [themeMode]);
 
   useEffect(() => {
@@ -59,9 +64,12 @@ const App: React.FC = () => {
     const loginData = localStorage.getItem("loginData") || sessionStorage.getItem("loginData");
     if (loginData) getInfo();
     const handleResize = () => {
-      handleSetIsMobile(window.innerWidth < 768);
+      const mobile = window.innerWidth < 768;
+      setIsMobile(mobile);
+      handleSetIsMobile(mobile);
     };
 
+    handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
@@ -135,16 +143,16 @@ const App: React.FC = () => {
               );
             })}
             {privateRoutes.map((route, index) => {
-              const Page = route.component;
+              const Page = isMobile && route.mobileComponent ? route.mobileComponent : route.component;
               return (
                 <Route
                   key={`private-${index}`}
                   path={route.path}
                   element={
                     <AuthMiddleware>
-                      <PrivateLayout>
+                      <ResponsiveLayout>
                         <Page />
-                      </PrivateLayout>
+                      </ResponsiveLayout>
                     </AuthMiddleware>
                   }
                 />

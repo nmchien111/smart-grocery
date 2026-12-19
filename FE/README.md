@@ -1,2 +1,3 @@
-# FE_CONG_TRINH_XAY_DUNG
-FE_CONG_TRINH_XAY_DUNG
+# Smart Grocery Frontend
+
+Ứng dụng React và Vite cho Smart Grocery. Xem [README dự án](../README.md) để biết thêm thông tin.

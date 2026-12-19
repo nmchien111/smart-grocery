@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { Typography } from "antd";
 import { matchPath } from "react-router-dom";
 import { routeTitleMap } from "@/shared/constants/routerName";
+import { PROJECT_NAME } from "@/shared/constants/enum";
 
 const { Title, Text } = Typography;
 
@@ -12,7 +13,7 @@ const CustomTitle: React.FC = () => {
   );
 
   useEffect(() => {
-    const pageTitle = matchedRoute?.title ? `Cocodeli | ${matchedRoute.title}` : "Cocodeli";
+    const pageTitle = matchedRoute?.title ? `${PROJECT_NAME} | ${matchedRoute.title}` : PROJECT_NAME;
     document.title = pageTitle;
   }, [matchedRoute]);
 

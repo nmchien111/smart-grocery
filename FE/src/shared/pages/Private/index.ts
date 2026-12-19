@@ -5,11 +5,12 @@ import { ItemPage } from "@/modules/item";
 import { ModifierGroupPage } from "@/modules/modifierGroup";
 import { RolePage } from "@/modules/role";
 import { StorePage } from "@/modules/store";
-import { UserPage } from "@/modules/user";
+import { SettingPage, UserPage } from "@/modules/user";
 
 export const desktopPage = {
   DashboardPage,
   UserPage,
+  SettingPage,
   RolePage,
   StorePage,
   AreaPage,

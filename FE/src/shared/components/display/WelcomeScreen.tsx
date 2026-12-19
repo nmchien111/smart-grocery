@@ -5,6 +5,7 @@ import { privateRoutesName } from "@/shared/constants/routerName";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { Icon } from "@iconify/react";
 import { Card, Layout } from "antd";
+import { PROJECT_NAME } from "@/shared/constants/enum";
 
 interface WelcomeScreenProps {
   title?: string;
@@ -14,9 +15,9 @@ interface WelcomeScreenProps {
 }
 
 export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
-  title = "Welcome to CVMS",
-  subTitle = "Cocodeli Management System",
-  description = "Manage your product, order, manufacturing.",
+  title = `Welcome to ${PROJECT_NAME}`,
+  subTitle = PROJECT_NAME,
+  description = "Your grocery management application.",
   buttonText = "Continue",
 }) => {
   const [showMenu, setShowMenu] = useState(false);
