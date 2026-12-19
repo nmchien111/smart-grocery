@@ -1,0 +1,27 @@
+import "reflect-metadata";
+import { describe, expect, it, jest } from "@jest/globals";
+import { Request } from "express";
+import { RoleTypeEnum } from "@/database/models/Role";
+import { UserRepository } from "./user.repository";
+import { UserService } from "./user.service";
+import { CreateUserSchema, UpdateUserSchema } from "./user.validator";
+
+jest.mock("@/shared/utils/repositoryFactory", () => ({ RepositoryFactory: {} }));
+jest.mock("@/shared/base/BaseService", () => ({ BaseService: class {} }));
+
+describe("assigning system roles", () => {
+  const service = new UserService({} as UserRepository);
+  const actor = (type: RoleTypeEnum) => ({
+    user: { userId: "actor", username: "staff", role: { type } },
+  }) as unknown as Request;
+
+  it("allows SYSTEM to assign roles and rejects an ordinary USER", async () => {
+    await expect(service.validateBeforeCreate({ roleId: "role" }, undefined, actor(RoleTypeEnum.SYSTEM))).resolves.toBeUndefined();
+    await expect(service.validateBeforeCreate({ roleId: "role" }, undefined, actor(RoleTypeEnum.USER))).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  it("rejects reserved admin usernames on both create and update", () => {
+    expect(CreateUserSchema.safeParse({ code: "X", name: "User", canLogin: false, username: "admin" }).success).toBe(false);
+    expect(UpdateUserSchema.safeParse({ username: "admin" }).success).toBe(false);
+  });
+});

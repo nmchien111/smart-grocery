@@ -5,15 +5,23 @@ import {
   BaseCreateSchema,
   BaseUpdateSchema,
 } from "@/shared/base/BaseValidator";
+import { MODULES, PERMISSIONS } from "@/database/models/Role";
+
+const PermissionActionSchema = z.enum(PERMISSIONS);
+
+const PermissionMapSchema = z.partialRecord(
+  z.enum(MODULES),
+  z.array(PermissionActionSchema),
+);
 
 export const CreatePermissionSchema = BaseCreateSchema.extend({
-  name: z.string().max(255),
-  permissions: z.record(z.string(), z.array(z.string()).optional()).optional(),
+  name: z.string().trim().min(1, "role.name.required").max(255),
+  permissions: PermissionMapSchema.optional().default({}),
 });
 
 export const UpdatePermissionSchema = BaseUpdateSchema.extend({
-  name: z.string().max(255).optional(),
-  permissions: z.record(z.string(), z.array(z.string()).optional()).optional(),
+  name: z.string().trim().min(1, "role.name.required").max(255).optional(),
+  permissions: PermissionMapSchema.optional(),
 });
 
 export const PermissionQuerySchema = BaseQuerySchema;

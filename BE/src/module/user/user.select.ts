@@ -19,7 +19,6 @@ export const UserSelectBasic: FindOptionsSelect<User> = {
 
 export const UserSelectFull: FindOptionsSelect<User> = {
   ...UserSelectBasic,
-  password: true,
   position: true,
   role: true,
 };

@@ -8,14 +8,30 @@ import {
   AddressSchema,
 } from "@/shared/base/BaseValidator";
 import { GenderEnum } from "@/shared/constants/enum";
+import {
+  PasswordSchema,
+  normalizeEmailInput,
+  normalizePhoneInput,
+  normalizeUsernameInput,
+} from "@/module/auth/auth.validator";
+const UsernameSchema = z.preprocess(
+  normalizeUsernameInput,
+  z.string().max(100).refine(
+    (value) => !value.toLowerCase().includes("admin"),
+    { message: "username.reserved" },
+  ),
+);
 
 export const CreateUserSchema = BaseCreateSchema.extend({
-  code: z.string(),
-  name: z.string().max(255),
-  username: z.string().max(100).optional(),
-  password: z.string().max(255).optional(),
-  email: z.email().max(255).optional(),
-  phone: z.string().max(255).optional(),
+  code: z.string().trim().min(1),
+  name: z.string().trim().min(1).max(255),
+  username: UsernameSchema.optional(),
+  password: PasswordSchema.optional(),
+  email: z.preprocess(
+    normalizeEmailInput,
+    z.string().email().max(255).optional(),
+  ),
+  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
   gender: z.enum(GenderEnum).optional(),
   dob: DateTransform.optional(),
   roleId: z.uuid().optional(),
@@ -23,24 +39,49 @@ export const CreateUserSchema = BaseCreateSchema.extend({
   address: AddressSchema.optional(),
   canLogin: z.boolean(),
   positionId: z.uuid().nullish(),
-}).refine((data) => {
-  if (!data.canLogin) return true;
+}).superRefine((data, ctx) => {
+  if (!data.canLogin) return;
 
-  if (!data.username) return false;
-  if (!data.password) return false;
-  /// username không được chứa khoảng trắng, chuỗi admin
-  const usernameRegex = /^\S+$/;
-  return (
-    usernameRegex.test(data.username) &&
-    data.username.toLowerCase().includes("admin") === false
-  );
+  if (!data.username) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["username"],
+      message: "username.required",
+    });
+  } else {
+    if (!/^\S+$/.test(data.username)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["username"],
+        message: "username.noWhitespace",
+      });
+    }
+    if (data.username.toLowerCase().includes("admin")) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["username"],
+        message: "username.reserved",
+      });
+    }
+  }
+
+  if (!data.password) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["password"],
+      message: "password.required",
+    });
+  }
 });
 
 export const UpdateUserSchema = BaseUpdateSchema.extend({
-  username: z.string().max(100).optional(),
-  name: z.string().max(255).optional(),
-  email: z.email().max(255).optional(),
-  phone: z.string().max(255).optional(),
+  username: UsernameSchema.optional(),
+  name: z.string().trim().min(1).max(255).optional(),
+  email: z.preprocess(
+    normalizeEmailInput,
+    z.string().email().max(255).optional(),
+  ),
+  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
   gender: z.enum(GenderEnum).optional(),
   dob: DateTransform.optional(),
   roleId: z.uuid().nullable().optional(),

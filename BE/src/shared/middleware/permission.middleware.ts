@@ -1,12 +1,26 @@
 import { Request, Response, NextFunction } from "express";
-import { UnauthorizedError } from "../types/errors";
+import { ForbiddenError, UnauthorizedError } from "../types/errors";
 import {
   Module,
   MODULES,
   Permission,
   PERMISSIONS,
   PermissionStructure,
+  RoleTypeEnum,
 } from "@/database/models/Role";
+
+export function isSystemAdmin(user?: {
+  username?: string | null;
+  role?: { type?: RoleTypeEnum } | null;
+}): boolean {
+  return user?.username === "admin" || user?.role?.type === RoleTypeEnum.SYSTEM;
+}
+
+export function requireSystemAdmin(req: Request, _res: Response, next: NextFunction): void {
+  if (!req.user?.userId) return next(new UnauthorizedError("User not authenticated"));
+  if (!isSystemAdmin(req.user)) return next(new ForbiddenError("Insufficient permissions"));
+  next();
+}
 
 export function createEmptyPermissions(): PermissionStructure {
   const permissions: PermissionStructure = {};
@@ -39,7 +53,7 @@ export const permissionMiddleware = (
         throw new UnauthorizedError("User not authenticated");
       }
 
-      if (userJwt.username === "admin") {
+      if (isSystemAdmin(userJwt)) {
         return next(); // Dùng return để tránh tiếp tục thực thi
       }
       const permissions = (req as any).permissions || {};
