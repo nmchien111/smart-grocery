@@ -66,6 +66,52 @@ Mục tiêu của hệ thống:
 
 ---
 
+## Cấu trúc dự án
+
+```text
+smart-grocery-v2/
+├── BE/
+│   ├── src/
+│   │   ├── index.ts              # Khởi tạo ứng dụng HTTP
+│   │   ├── config/               # Database, DI, môi trường, Socket.IO...
+│   │   ├── database/
+│   │   │   ├── models/           # TypeORM entities và danh sách đăng ký
+│   │   │   ├── migrations/       # Các migration
+│   │   │   └── seeders/          # Script khởi tạo dữ liệu
+│   │   ├── module/               # Các module nghiệp vụ backend
+│   │   ├── routes/v1.route.ts    # Đăng ký API dưới /v1
+│   │   ├── shared/               # Base, middleware, types, utils...
+│   │   └── job/                  # Công việc theo lịch
+│   └── scripts/                  # Script hỗ trợ chạy và sinh mã
+├── FE/
+│   └── src/
+│       ├── modules/              # Giao diện, model, store theo nghiệp vụ
+│       └── shared/               # API, hooks, routes, components, pages...
+└── README.md
+```
+
+### Kiến trúc và quy ước backend
+
+Một module thường có `route`, `controller`, `service`, `repository`, `validator`,
+`select`, `types`, `container` và `index`; không phải module nào cũng cần đủ
+mọi file. Router gọi controller, controller gọi service và service xử lý nghiệp
+vụ qua repository. Các module được bind bằng Inversify trong
+`BE/src/config/container.ts`; route được đăng ký tại `BE/src/routes/v1.route.ts`.
+
+- `@/` là alias trỏ tới `BE/src/`.
+- Dùng `zodValidate` cho body, query hoặc params; DTO có thể lấy bằng `z.infer`.
+- Lỗi nghiệp vụ dùng các lớp trong `BE/src/shared/types/errors.ts`.
+- `BaseEntity` cung cấp UUID, audit và soft delete; các lớp `BaseRepository`,
+  `BaseService`, `BaseController` cung cấp những thao tác dùng chung. Cần đọc
+  triển khai thực tế trước khi dùng lại, nhất là xóa, chọn trường và xử lý file.
+- Với thao tác nhiều bảng, `withTransaction` nhận callback có `EntityManager`;
+  mọi truy vấn trong cùng thao tác cần dùng manager đó. Khi có manager được
+  truyền vào, không tự mở transaction độc lập.
+- Entity mới phải được thêm vào `BE/src/database/models/index.ts` và có phương
+  án cập nhật schema phù hợp. Không coi việc có file entity là đã có API.
+
+---
+
 ## Trạng thái codebase hiện tại
 
 Codebase đã có nền tảng đáng kể cho việc phát triển hệ thống.
@@ -73,12 +119,13 @@ Codebase đã có nền tảng đáng kể cho việc phát triển hệ thống
 ### Backend đã có
 
 - Khởi tạo Express và kết nối PostgreSQL bằng TypeORM.
-- Authentication bằng JWT HTTP-only cookie.
+- Đăng ký, đăng nhập và xác thực bằng JWT HTTP-only cookie.
 - Passport và express session.
 - Phân quyền theo role và danh sách quyền.
 - Dependency Injection bằng Inversify.
 - Validation bằng Zod.
 - Module user, role, attribute, file và notification.
+- API household bước đầu: tạo hộ cùng OWNER, xem hộ hiện tại và OWNER cập nhật thông tin cơ bản.
 - Upload nhiều file bằng Multer.
 - Cron job dọn file tạm.
 - Socket.IO.
@@ -86,6 +133,58 @@ Codebase đã có nền tảng đáng kể cho việc phát triển hệ thống
 - Soft delete và thông tin audit trong `BaseEntity`.
 - Thông báo trong ứng dụng.
 - Các script kiểm tra, sinh schema, validator và migration.
+
+API household yêu cầu đăng nhập; mỗi user chỉ có tối đa một membership chưa rời
+và chưa bị xóa. Tạo hộ và membership OWNER chạy trong cùng transaction. USER chỉ
+xem hộ mình tham gia và OWNER được cập nhật; SYSTEM và admin tổng được xem các hộ
+và cập nhật hộ đang hoạt động. API xóa tạm khóa (503). Schema đã chuẩn bị yêu cầu
+rời và OWNER cuối, nhưng chưa có luồng mời/tham gia, duyệt rời, chuyển OWNER,
+lưu trữ hay khôi phục.
+
+Role hệ thống gồm `SYSTEM` và `USER`; `OWNER`/`MEMBER` thuộc membership gia đình,
+không phải role hệ thống. Tài khoản `admin` không cần role và có quyền quản trị;
+role `SYSTEM` cũng có quyền quản trị. Register chỉ gán role `USER` do server chọn.
+
+#### Khởi tạo admin và role
+
+Script `db:bootstrap` chỉ tạo role `USER`, `SYSTEM` và tài khoản `admin` nếu
+chưa tồn tại; không xóa hoặc sửa tài khoản/role hiện có. Script dùng transaction,
+không tự đồng bộ schema, và dừng nếu có user nhưng thiếu admin hoặc role có type
+không đúng. Cần tạo schema tương thích trước, cấu hình rõ kết nối database và
+xem lại quyền nếu role `USER` đã tồn tại. Không chạy seeder cũ để khởi tạo vì
+seeder đó xóa user.
+
+Trong PowerShell tại `BE`, nhập mật khẩu admin ít nhất 12 ký tự, tối đa 72 byte
+UTF-8; không lưu mật khẩu vào source hoặc lịch sử lệnh:
+
+```powershell
+$secret = Read-Host "Mat khau admin" -AsSecureString
+$credential = New-Object System.Management.Automation.PSCredential ("admin", $secret)
+try {
+  $env:BOOTSTRAP_ADMIN_PASSWORD = $credential.GetNetworkCredential().Password
+  npm run db:bootstrap
+} finally {
+  Remove-Item Env:\BOOTSTRAP_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Variable secret, credential -ErrorAction SilentlyContinue
+}
+```
+
+Script chỉ chạy khi được gọi riêng, không tự chạy lúc khởi động BE. Khi chạy lại,
+nó không đổi mật khẩu admin hiện có.
+
+Nếu register báo thiếu role mặc định `USER`, kiểm tra database mà BE đang kết
+nối: cần role chưa bị soft-delete với `code = USER` và `type = user`. Bootstrap
+có thể tạo role còn thiếu khi dữ liệu hiện có đáp ứng các điều kiện trên; nếu
+script từ chối, cần đối soát dữ liệu thay vì reset database.
+
+Development tự đồng bộ schema khi khởi động, có thể thay đổi database hiện có.
+Migration `AddHouseholdMembership` chỉ dành cho baseline `CreateHouseholds` cũ
+khi chưa có household và chưa có bảng membership; migration dừng nếu cần đối
+soát schema hoặc backfill dữ liệu và không tự xóa dữ liệu khi rollback. Trước khi
+khởi động hoặc chạy migration, cần sao lưu và kiểm tra schema, lịch sử migration
+và dữ liệu; trường hợp đã synchronize hoặc có household cần kế hoạch đối soát,
+backfill riêng. Các file `Unit`, `Ingredient`, `UserDietaryProfile` đang có trong
+mã nguồn nhưng chưa được đăng ký trong danh sách entity.
 
 ### Frontend đã có
 
@@ -96,6 +195,7 @@ Codebase đã có nền tảng đáng kể cho việc phát triển hệ thống
 - Axios interceptor.
 - CRUD base store có kiểm tra permission.
 - Màn hình dashboard.
+- Màn hình đăng ký, đăng nhập và household bước đầu.
 - Module nguyên liệu.
 - Module mặt hàng.
 - Module variant và modifier.
@@ -104,6 +204,42 @@ Codebase đã có nền tảng đáng kể cho việc phát triển hệ thống
 - Module người dùng.
 - Module cửa hàng, khu vực và bàn.
 - Hỗ trợ PWA và notification.
+
+Các màn hình FE nguyên liệu, mặt hàng, công thức và những module kế thừa khác
+không đồng nghĩa các API tương ứng đã tồn tại ở BE hoặc đã hoạt động end-to-end.
+Route riêng tư chọn mobile layout theo kích thước màn hình; household có trang
+mobile riêng, các route không có trang mobile riêng dùng lại trang desktop.
+
+### API hiện có
+
+| Phạm vi | Route | Trạng thái |
+| :--- | :--- | :--- |
+| Xác thực | `POST /v1/auth/register`, `POST /v1/auth/login` | Public; đăng ký gán role `USER` phía server. |
+| Tài khoản hiện tại | `/v1/auth/me`, `/v1/auth/logout`, `/v1/auth/change-password`, `/v1/auth/notifications` | Cần xác thực; xem router để biết method. |
+| Hộ gia đình | `GET`/`POST /v1/household`, `GET`/`PUT /v1/household/:id` | Cần xác thực; phạm vi và quyền theo membership hoặc admin hệ thống. |
+| Hộ gia đình | `DELETE /v1/household/:id` | Tạm khóa, trả 503. |
+| Quản trị và tiện ích | `/v1/user`, `/v1/role`, `/v1/attribute`, `/v1/file`, `/v1/code` | Cần xác thực; quyền tùy thao tác. |
+
+Thông báo người dùng có route dưới `/v1/auth/notifications`; module notification
+được đăng ký trong container nhưng không có router `/v1/notification` riêng tại
+`v1.route.ts`. Các endpoint nghiệp vụ khác trong phần đề xuất chưa được khẳng định
+là đã triển khai.
+
+### Entity và enum hiện có
+
+TypeORM hiện đăng ký `User`, `Role`, `Attribute`, `File`, `Notification`,
+`UserNotification`, `Household`, `HouseholdMember` và `HouseholdLeaveRequest`.
+`Unit`, `Ingredient` và `UserDietaryProfile` có file model nhưng chưa được đăng ký.
+
+| Enum | Giá trị / ý nghĩa hiện tại |
+| :--- | :--- |
+| `RoleTypeEnum` | `SYSTEM` (`system`), `USER` (`user`): loại role hệ thống. |
+| `HouseholdMemberRoleEnum` | `OWNER`, `MEMBER`: vai trò trong hộ, tách khỏi role hệ thống. |
+| `HouseholdStatusEnum` | `ACTIVE`, `ARCHIVED`; chưa có luồng lưu trữ/khôi phục. |
+| `HouseholdLeaveRequestStatusEnum` | `PENDING`, `APPROVED`, `REJECTED`; luồng duyệt chưa triển khai. |
+
+Ngoài ra có enum cho kho, công thức và kế hoạch bữa ăn trong
+`BE/src/shared/constants/enum.ts`; khai báo enum chưa đồng nghĩa nghiệp vụ đã hoạt động.
 
 ---
 
@@ -145,7 +281,7 @@ Lên kế hoạch
 
 Nấu ăn
   -> Xác nhận meal_plan_item
-  -> Trừ nguyên liệu theo FIFO
+  -> Trừ nguyên liệu theo FEFO
   -> Tạo COOK_OUT transaction
 
 Hết hạn
@@ -158,278 +294,96 @@ Hết hạn
 
 ## Mô hình dữ liệu đề xuất
 
-### Nhóm tài khoản và gia đình
+Thiết kế dưới đây dựa trên tài liệu CSDL được cung cấp; các bảng và quy tắc chưa
+được triển khai không phải là chức năng hiện có. Tên cột trong bảng là tên thuộc
+tính dự kiến, cần đối chiếu entity và migration khi triển khai.
 
-#### `users`
+Các bảng nghiệp vụ dự kiến dùng `BaseEntity` (UUID, audit và soft delete) theo
+codebase hiện tại. Riêng sổ cái append-only cần có chính sách bất biến phù hợp;
+không coi việc kế thừa soft delete là cho phép sửa hoặc xóa giao dịch.
+`creatorSnapshot`/`updaterSnapshot` hiện được khai báo kiểu `uuid` trong
+`BaseEntity`, chưa phải JSON snapshot hoàn chỉnh; cần xử lý khi triển khai audit.
 
-- `id`
-- `email`
-- `password_hash`
-- `full_name`
-- `system_role`: `USER`, `ADMIN`
-- `status`
-- `created_at`
-- `updated_at`
-- `deleted_at`
+### 1. Nhóm Tài khoản, Phân quyền & Hộ gia đình
 
-#### `households`
-
-- `id`
-- `name`
-- `created_by`
-- `created_at`
-- `updated_at`
-- `deleted_at`
-
-#### `household_members`
-
-- `household_id`
-- `user_id`
-- `role`: `OWNER`, `MEMBER`
-- `joined_at`
-- `left_at`
-
-Khuyến nghị đặt khóa chính phức hợp `(household_id, user_id)`.
-
-#### `user_dietary_profiles`
-
-- `id`
-- `household_id`
-- `user_id`, nullable
-- `diet_type`
-- `allergies`
-- `calorie_target`
-- `disliked_ingredients`
-- `updated_at`
-
-`household_id` nên bắt buộc để hỗ trợ cấu hình chung của gia đình. `user_id` optional cho cấu hình riêng từng thành viên.
+| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
+| :--- | :--- | :--- | :--- |
+| **`users`** | Lưu thông tin tài khoản người dùng trên hệ thống. | `code`, `username`, `password`, `name`, `email`, `phone`, `dob`, `gender`, `isActive`, `canLogin`, `roleId`, `positionId`. | N-1 tới `roles`, `attributes` (chức vụ); 1-N tới `user_notifications`, `household_members`. |
+| **`roles`** | Định nghĩa vai trò hệ thống và quyền hạn theo module. | `name`, `permissions` (`JSONB` lưu dạng `{ module: ["create", "read", "update", "delete"] }`). | 1-N tới `users`. |
+| **`households`** | Đại diện cho một nhóm hộ gia đình dùng chung tủ lạnh, danh sách mua sắm và kế hoạch bữa ăn. | `code`, `name`, `inviteCode` (`UNIQUE`), `inviteExpiresAt`, `status` (`ACTIVE`/`ARCHIVED`), `createdById`, `lastOwnerId`. | N-1 tới `users` (người tạo và OWNER cuối); 1-N tới `household_members`. |
+| **`household_members`** | Bảng nối quản lý thành viên và quyền trong từng hộ gia đình. | `householdId`, `userId`, `role` (`OWNER`/`MEMBER`), `joinedAt`, `leftAt`. Mỗi user tối đa một membership với `leftAt` và `deletedAt` đều NULL. | N-1 tới `households`, `users`. |
+| **`household_leave_requests`** | Chuẩn bị lưu yêu cầu rời hộ; nghiệp vụ duyệt chưa triển khai. | `memberId`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `decidedById`, `decidedAt`. Mỗi membership tối đa một yêu cầu PENDING chưa xóa. | N-1 tới `household_members`, `users`. |
+| **`user_dietary_profiles`** | Hồ sơ ăn uống và dinh dưỡng cá nhân hoặc cả gia đình để lọc công thức và làm ngữ cảnh cho AI. | `userId`, `householdId`, `dietType` (`DietTypeEnum`), `allergies` (`JSONB`), `dislikedIngredients` (`JSONB`), `calorieTarget`. | N-1 tới `users`, `households`. |
 
 ---
 
-### Danh mục chuẩn hóa và công thức
+### 2. Nhóm Danh mục Chuẩn hóa & Công thức
 
-#### `categories`
-
-- `id`
-- `name`
-- `parent_id`
-- `type`: `FOOD`, `STORAGE_ZONE`
-- `is_active`
-- `created_at`
-- `updated_at`
-
-Nên thêm `slug` và `sort_order`. Với phân cấp sâu nhiều cấp, có thể lưu thêm `path` hoặc closure table để truy vấn nhanh.
-
-#### `units`
-
-- `id`
-- `code`
-- `name`
-- `base_unit_id`
-- `conversion_factor`
-
-Không nên để `base_unit_id` trỏ trực tiếp đến một quantity scheme tự do. Nên gom đơn vị theo `dimension`:
-
-- `MASS`
-- `VOLUME`
-- `COUNT`
-
-Ví dụ:
-
-- `kg`: `1000 g`
-- `l`: `1000 ml`
-- `piece`: không convert sang gram
-
-Các công thức phải quy đổi về đơn vị cơ sở trước khi cộng/trừ tồn kho.
-
-#### `ingredients`
-
-- `id`
-- `category_id`
-- `default_unit_id`
-- `name`
-- `default_shelf_life_days`
-- `storage_tip`
-- `is_verified`
-- `image_url`
-- `created_by`
-- `verified_by`
-- `created_at`
-- `updated_at`
-- `deleted_at`
-
-#### `recipes`
-
-- `id`
-- `title`
-- `description`
-- `instructions`
-- `prep_minutes`
-- `cook_minutes`
-- `servings`
-- `is_popular`
-- `created_by`
-- `approved_by`
-- `status`: `DRAFT`, `PENDING_REVIEW`, `APPROVED`, `REJECTED`
-- `version`
-- `created_at`
-- `updated_at`
-
-Không dùng một dòng duy nhất là phiên bản công thức được duyệt nếu công thức có thể chỉnh sửa. Nên lưu lịch sử hoặc tăng `version`/tách bảng approval.
-
-#### `recipe_ingredients`
-
-- `recipe_id`
-- `ingredient_id`
-- `quantity`
-- `unit_id`
-- `quantity_base_unit`
-- `base_unit_id`
-- `is_optional`
-
-Khóa chính nên là `(recipe_id, ingredient_id)` hoặc thêm dòng phụ nếu công thức cho phép hai đơn vị/cách chế biến.
+| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
+| :--- | :--- | :--- | :--- |
+| **`attributes`** | Bảng danh mục dùng chung (tái sử dụng cho phân loại thực phẩm, khu vực bảo quản, chức vụ...). | `name`, `type` (`AttributeTypeEnum`), `parentId` (hỗ trợ phân cấp). | 1-N tới `ingredients`, `shopping_list_items`, `users`. |
+| **`units`** | Đơn vị chuẩn dùng chung và hệ số quy đổi trong cùng đại lượng (`kg` ↔ `g`, `l` ↔ `ml`). Tên đơn vị lấy từ `attributes`. | `code` (`UNIQUE`), `unitId` (tham chiếu `attributes`), `baseUnitId`, `conversionFactor` (`NUMERIC(12,4)`). | N-1 tới `attributes` và tự tham chiếu N-1 tới `units` qua `baseUnitId`. |
+| **`ingredient_units`** | Đơn vị và hệ số quy đổi riêng theo nguyên liệu, tương tự mẫu `ProductUnit` (ví dụ một hộp trứng = 10 quả). | `ingredientId`, `unitId` (tham chiếu `attributes`), `conversionRate`, `barcode` (nullable, `UNIQUE` nếu có), `retailPrice` (nullable). | N-1 tới `ingredients` và `attributes`. |
+| **`ingredients`** | Từ điển nguyên liệu chuẩn hóa để liên kết xuyên suốt giữa mua sắm, tủ lạnh và công thức. | `name`, `categoryId`, `defaultUnitId`, `defaultShelfLifeDays` (số ngày bảo quản gợi ý), `storageTip`, `isVerified`. | N-1 tới `attributes` (`categoryId`), `units` (`defaultUnitId`). |
+| **`recipes`** | Lưu công thức món ăn (dùng cho cả gợi ý AI và thực đơn tuần). | `title`, `instructions`, `prepMinutes`, `isPopular`, `status` (`DRAFT`/`APPROVED`), `createdById`. | N-1 tới `users`; 1-N tới `recipe_ingredients`. |
+| **`recipe_ingredients`** | Chi tiết định lượng nguyên liệu của từng công thức. | `recipeId`, `ingredientId`, `quantity` (`NUMERIC(12,3)`), `unitId`, `isOptional`. Ràng buộc `UNIQUE (recipeId, ingredientId)`. | N-1 tới `recipes`, `ingredients`, `units`. |
 
 ---
 
-### Kho tủ lạnh và truy vết hạn dùng
-
-#### `fridge_items`
-
-- `id`
-- `household_id`
-- `ingredient_id`, nullable
-- `custom_name`
-- `storage_location`: `FRIDGE`, `FREEZER`, `PANTRY`
-- `quantity`
-- `quantity_base_unit`
-- `unit_id`
-- `base_unit_id`
-- `expiry_date`
-- `received_at`
-- `status`: `AVAILABLE`, `CONSUMED`, `EXPIRED`, `DISCARDED`
-- `purchase_unit_price`
-- `created_at`
-- `updated_at`
-
-`ingredient_id` phải nullable khi người dùng chưa map thực phẩm sang danh mục chuẩn. Tài khoản hoặc Admin có thể map/candidate merge sau.
-
-Một thực phẩm có thể mua nhiều lần. Mỗi lần nhập nên là một lot riêng để hỗ trợ FIFO và expiry tracking.
-
-#### `inventory_transactions`
-
-- `id`
-- `household_id`
-- `fridge_item_id`
-- `ingredient_id`
-- `type`: `PURCHASE_IN`, `COOK_OUT`, `EXPIRE_WASTE`, `MANUAL_ADJUST`
-- `quantity_delta`
-- `quantity_delta_base_unit`
-- `unit_id`
-- `unit_price`
-- `actor_id`
-- `reference_type`
-- `reference_id`
-- `created_at`
-
-Nên là append-only. Không sửa/xóa transaction đã ghi. Số dương là nhập kho, số âm là xuất hoặc điều chỉnh. `reference_id` liên kết meal plan, shopping item hoặc thao tác chỉnh kho.
-
-#### `expiry_notifications`
-
-- `id`
-- `household_id`
-- `fridge_item_id`
-- `notify_date`
-- `channel`
-- `sent_at`
-- `status`: `PENDING`, `SENT`, `FAILED`, `SKIPPED`
-- `retry_count`
-- `error_message`
-
-Thêm unique constraint `(fridge_item_id, notify_date, channel)` để tránh gửi trùng.
+**Quy đổi hai lớp:** `units.conversionFactor` dùng cho đơn vị chuẩn tương thích;
+`ingredient_units.conversionRate` tính theo đơn vị cơ sở của nguyên liệu đó, không
+áp dụng cho nguyên liệu khác. Tên lấy từ `Attribute`; cần kiểm tra loại attribute
+và đơn vị cơ sở khi triển khai. Không tự chuyển khối lượng, thể tích và số lượng
+nếu thiếu quy tắc hợp lệ. `barcode` và `retailPrice` là thông tin tùy chọn theo
+quy cách nguyên liệu; cần định nghĩa phạm vi và ý nghĩa giá trước khi sử dụng.
+`Unit` trong mã nguồn hiện vẫn lưu `name` trực tiếp và chưa được đăng ký TypeORM;
+cần điều chỉnh khi triển khai theo thiết kế này. Cần xác định cách lưu tham chiếu
+quy cách nguyên liệu ở từng dòng kho, giao dịch và công thức để hệ số riêng có
+thể được sử dụng và truy vết chính xác.
 
 ---
 
-### Danh sách mua sắm
+### 3. Nhóm Kho Tủ lạnh, FEFO & Sổ cái Giao dịch
 
-#### `shopping_lists`
-
-- `id`
-- `household_id`
-- `title`
-- `period_type`: `DAILY`, `WEEKLY`
-- `target_date`
-- `status`: `OPEN`, `COMPLETED`, `CANCELLED`
-- `created_by`
-- `created_at`
-- `updated_at`
-
-#### `shopping_list_items`
-
-- `id`
-- `shopping_list_id`
-- `ingredient_id`, nullable
-- `custom_name`
-- `category_id`
-- `quantity`
-- `quantity_base_unit`
-- `unit_id`
-- `base_unit_id`
-- `estimated_price`
-- `assigned_to_user_id`
-- `is_checked`
-- `checked_by_user_id`
-- `checked_at`
-- `synced_to_fridge`
-- `fridge_item_id`
-
-Một dòng mua được tick vẫn có thể tạo nhiều lot kho nếu mua nhiều lần hoặc có hạn dùng khác nhau. `synced_to_fridge` nên chuyển thành trạng thái hoặc reference transaction thay vì boolean đơn lẻ.
+| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
+| :--- | :--- | :--- | :--- |
+| **`fridge_items`** | Quản lý **từng lô thực phẩm** đang có trong nhà (phân lô theo lần mua/hạn dùng). **Không xóa cứng** khi dùng hết hoặc hết hạn. | `householdId`, `ingredientId`, `customName`, `storageLocation` (`FRIDGE`/`FREEZER`/`PANTRY`), `quantity`, `unitId`, `expiryDate`, `receivedAt`, `status` (`AVAILABLE`/`CONSUMED`/`EXPIRED`/`DISCARDED`). | N-1 tới `households`, `ingredients`, `units`. |
+| **`inventory_transactions`** | **Sổ cái duy nhất** ghi lại mọi biến động kho (append-only) để phục vụ truy vết và báo cáo tiêu thụ/lãng phí. | `householdId`, `fridgeItemId`, `ingredientId`, `type` (`PURCHASE_IN`/`COOK_OUT`/`EXPIRE_WASTE`/`MANUAL_ADJUST`), `quantityDelta`, `unitId`, `unitPrice`, `actorId`. | N-1 tới `households`, `fridge_items`, `ingredients`, `units`, `users`. |
+| **`expiry_notifications`** | Lịch sử nhắc hạn dùng cho từng lô thực phẩm, chống gửi trùng thông báo. | `fridgeItemId`, `notifyDate`, `channel` (`IN_APP`/`PUSH`/`EMAIL`), `sentAt`, `status`. Ràng buộc `UNIQUE (fridgeItemId, notifyDate, channel)`. | N-1 tới `fridge_items`. |
 
 ---
 
-### Kế hoạch bữa ăn và AI
+### 4. Nhóm Mua sắm, Kế hoạch Bữa ăn & AI
 
-#### `meal_plans`
+| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
+| :--- | :--- | :--- | :--- |
+| **`shopping_lists`** | Danh sách đi chợ theo ngày hoặc tuần của hộ gia đình. | `householdId`, `title`, `periodType` (`DAILY`/`WEEKLY`), `targetDate`, `status` (`OPEN`/`COMPLETED`). | N-1 tới `households`; 1-N tới `shopping_list_items`. |
+| **`shopping_list_items`** | Từng mặt hàng cần mua, có hỗ trợ phân công thành viên và đồng bộ tự động vào tủ lạnh. | `shoppingListId`, `ingredientId`, `customName`, `categoryId`, `quantity`, `unitId`, `estimatedPrice`, `assignedToUserId`, `isChecked`, `checkedByUserId`, `checkedAt`, `syncedToFridge`. | N-1 tới `shopping_lists`, `ingredients`, `attributes`, `units`, `users`. |
+| **`meal_plans`** | Kế hoạch bữa ăn theo ngày/tuần của hộ gia đình. | `householdId`, `periodType` (`DAILY`/`WEEKLY`), `startDate`, `endDate`, `status` (`DRAFT`/`ACTIVE`/`ARCHIVED`). | N-1 tới `households`; 1-N tới `meal_plan_items`. |
+| **`meal_plan_items`** | Từng món ăn được gán vào từng buổi trong kế hoạch. | `mealPlanId`, `planDate`, `mealSlot` (`BREAKFAST`/`LUNCH`/`DINNER`/`SNACK`), `recipeId`, `servings`, `isConfirmed`. Ràng buộc `UNIQUE (mealPlanId, planDate, mealSlot, recipeId)`. | N-1 tới `meal_plans`, `recipes`. |
+| **`ai_suggestion_logs`** | Lưu vết toàn bộ lần gọi AI (gợi ý món, lên thực đơn, OCR hóa đơn) để debug và chống bịa nguyên liệu. | `householdId`, `userId`, `contextType` (`RECIPE_SUGGEST`/`MEAL_PLAN`/`OCR_RECEIPT`), `inputSnapshot` (`JSONB`), `outputPayload` (`JSONB`), `modelName`. | N-1 tới `households`, `users`. |
 
-- `id`
-- `household_id`
-- `period_type`: `DAILY`, `WEEKLY`
-- `start_date`
-- `end_date`
-- `status`: `DRAFT`, `CONFIRMED`, `COMPLETED`, `CANCELLED`
-- `created_by`
-- `created_at`
-- `updated_at`
+---
 
-#### `meal_plan_items`
+### 5. Nhóm Hệ thống, Thông báo & Tệp đính kèm
 
-- `id`
-- `meal_plan_id`
-- `plan_date`
-- `meal_slot`: `BREAKFAST`, `LUNCH`, `DINNER`, `SNACK`
-- `recipe_id`
-- `servings`
-- `is_confirmed`
-- `cooked_at`
+| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
+| :--- | :--- | :--- | :--- |
+| **`notifications`** | Nội dung thông báo hệ thống/nhắc hạn/hoạt động gia đình. | `title`, `content`, `oId` (`UUID` trỏ tới đối tượng liên quan), `type` (`NotificationTypeEnum`), `action` (`ActionTypeEnum`), `metadata` (`JSONB`). | 1-N tới `user_notifications`. |
+| **`user_notifications`** | Trạng thái đã đọc/chưa đọc của thông báo theo từng người dùng. | `userId`, `notificationId`, `isRead`. | N-1 tới `users`, `notifications`. |
+| **`files`** | Quản lý tệp đính kèm (avatar, ảnh món ăn, hóa đơn OCR). | `fileName`, `originalName`, `path`, `url`, `size`, `type`, `entityType`, `entityId`, `category`, `status`, `expiresAt`. | Liên kết đa hình qua `entityType` + `entityId`. |
 
-Lưu `recipe_snapshot` khi công thức được xác nhận để kế hoạch không thay đổi khi công thức gốc được sửa.
+---
 
-#### `ai_suggestion_logs`
+### 6. Quy tắc Nghiệp vụ & Toàn vẹn Dữ liệu cần lưu ý
 
-- `id`
-- `household_id`
-- `user_id`
-- `context_type`: `RECIPE_SUGGEST`, `MEAL_PLAN`, `OCR_RECEIPT`
-- `input_snapshot`
-- `output_payload`
-- `model_name`
-- `prompt_version`
-- `status`
-- `request_metadata`
-- `created_at`
-
-AI không được ghi trực tiếp vào entity nghiệp vụ. Response cần validate bằng Zod, map sang ingredient/recipe hiện có và kiểm tra số liệu trước khi lưu hoặc hiển thị.
-
-Nên mã hóa hoặc loại bỏ dữ liệu nhạy cảm trong `input_snapshot`. Log không nên lưu password, token hoặc thông tin cá nhân không cần thiết.
+1. **Ranh giới đa hộ gia đình (Multi-tenant theo `householdId`):** Mọi truy vấn dữ liệu dùng chung (`fridge_items`, `shopping_lists`, `meal_plans`, `inventory_transactions`, `ai_suggestion_logs`) bắt buộc lọc theo `householdId` sau khi xác thực thành viên trong `household_members`.
+2. **Đồng bộ Mua sắm → Tủ lạnh:** Khi tick mua `shopping_list_items`, chạy trong **1 DB transaction**: cập nhật `isChecked = true`, tạo lô mới trong `fridge_items` (dùng `ingredients.defaultShelfLifeDays` để tính `expiryDate` nếu có), ghi bút toán `PURCHASE_IN` vào `inventory_transactions`, đánh dấu `syncedToFridge = true`. Cần chống xử lý lặp và kiểm tra thành viên được phân công thuộc household.
+3. **Xuất kho FEFO (First Expired, First Out):** Khi nấu món, trừ dần `fridge_items` có `status = 'AVAILABLE'` theo thứ tự `expiryDate ASC NULLS LAST, receivedAt ASC`, ghi `COOK_OUT` vào `inventory_transactions`. Nếu `quantity` về `0` thì chuyển `status = 'CONSUMED'`.
+4. **Ràng buộc chống dữ liệu trống tên:** `fridge_items` và `shopping_list_items` phải có `ingredientId` hoặc `customName` không rỗng; tên cột trong `CHECK` phải khớp tên cột thực tế của migration.
+5. **Lưu ý kỹ thuật từ codebase hiện tại:**
+   * `user_notifications.userId` và `notificationId` cần thống nhất kiểu `uuid` (thay vì `int`) để khớp với `User.id` và `Notification.id`.
+   * Cột `jsonb` dạng mảng (`allergies`, `dislikedIngredients`) có thể dùng `default: () => "'[]'::jsonb"`; cần kiểm tra schema và migration PostgreSQL khi triển khai.
 
 ---
 
@@ -437,30 +391,30 @@ Nên mã hóa hoặc loại bỏ dữ liệu nhạy cảm trong `input_snapshot`
 
 ### 1. Tách Role hệ thống khỏi Permission gia đình
 
-Codebase hiện có `Role` cho permission trong hệ thống. Mô hình đề xuất thêm `system_role` và role thành viên gia đình.
+Codebase hiện có `Role` cho permission trong hệ thống. Thiết kế bổ sung role thành viên gia đình, tách biệt với quyền hệ thống.
 
 Nên phân biệt:
 
-- `system_role`: quyền cấp toàn hệ thống.
 - `household_members.role`: quyền OWNER/MEMBER trong gia đình.
-- `Role.permissions`: quyền thao tác module trong backend.
+- `Role.permissions`: quyền thao tác module trong backend; định nghĩa vai trò quản trị tương ứng.
 
 Ví dụ:
 
 ```text
-ADMIN
-  -> Kiểm duyệt ingredient/category/recipe
+admin tổng hoặc SYSTEM
+  -> Quyền quản trị hệ thống
+  -> Kiểm duyệt ingredient/category/recipe (đề xuất)
 
 USER
-  -> Quản lý gia đình của mình
+  -> Truy cập theo permission và membership
 
 OWNER
-  -> Cấu hình household
-  -> Xóa household member
+  -> Cập nhật thông tin household đang hoạt động
+  -> Quản lý thành viên (đề xuất)
 
 MEMBER
-  -> Thêm/xem/cập nhật kho
-  -> Lên kế hoạch và mua sắm
+  -> Xem household của mình
+  -> Quản lý kho, kế hoạch và mua sắm (đề xuất)
 ```
 
 ### 2. Đồng nhất module permission
@@ -474,16 +428,9 @@ Permission ở FE đang dùng tên module:
 - `store`
 - `area`
 
-Permission ở BE đang dùng danh sách khác:
-
-- `user`
-- `permission`
-- `warehouse`
-- `order`
-- `sku`
-- `material`
-- `production`
-- `dashboard`
+Danh sách module permission ở BE được định nghĩa trong
+`BE/src/database/models/Role.ts`, gồm `household`, `user`, `role`, `ingredient`,
+`fridge`, `recipe`, `shoppingList`, `mealPlan` và các module khác.
 
 Hai bên phải đồng nhất thành danh mục mới:
 
@@ -498,6 +445,8 @@ Hai bên phải đồng nhất thành danh mục mới:
 - `dashboard`
 - `adminCatalog`
 
+Tên trong danh sách đề xuất chưa hoàn toàn trùng danh sách BE hiện tại, ví dụ
+`fridgeItem` so với `fridge`. Cần chọn tên thống nhất trước khi triển khai.
 Mỗi module nên có quyền `create`, `read`, `update`, `delete`.
 
 ### 3. Tái sử dụng entity hiện có
@@ -528,9 +477,8 @@ Backend hiện dùng camelCase trong PostgreSQL model:
 - `deletedAt`
 - `roleId`
 
-Mô hình gợi ý dùng snake_case.
-
-Nên thống nhất một convention cho toàn hệ thống. Nếu tiếp tục theo TypeORM hiện tại:
+Thiết kế trên sử dụng camelCase cho thuộc tính và khóa ngoại. Nên thống nhất một
+convention cho toàn hệ thống. Nếu tiếp tục theo TypeORM hiện tại:
 
 - Entity: camelCase
 - Database column: camelCase hoặc explicit mapping
@@ -551,33 +499,30 @@ Không nên để một module dùng snake_case và module khác dùng camelCase
 
 Nên tiếp tục dùng cho entity nghiệp vụ. Tuy nhiên cần thêm:
 
-- `actor_id` cho transaction/inventory
-- `approved_by`
-- `verified_by`
-- `household_id`
+- `actorId` cho transaction/inventory
+- `householdId` khi cần phân vùng dữ liệu
 - indexes theo household và thời gian
 
 Không lưu JSON snapshot quá lớn cho mọi entity.
 
 ### 6. Thêm quan hệ household cho dữ liệu gia đình
 
-Các bảng sau bắt buộc phải có `household_id`:
+Các bảng sau có `householdId` trực tiếp theo thiết kế:
 
 - `fridge_items`
 - `inventory_transactions`
 - `shopping_lists`
-- `shopping_list_items`
 - `meal_plans`
-- `meal_plan_items`
-- `expiry_notifications`
 - `ai_suggestion_logs`
 
-Mọi query phải lọc theo household và role thành viên để tránh truy cập chéo dữ liệu.
+`shopping_list_items`, `meal_plan_items` và `expiry_notifications` xác định
+household qua bảng cha. Mọi query phải kiểm tra membership và lọc theo household,
+kể cả khi truy cập qua quan hệ cha, để tránh truy cập chéo dữ liệu.
 
 ### 7. Bổ sung security và tenancy
 
 - Row-level authorization ở repository/service.
-- Không tin `household_id` lấy từ request body.
+- Không tin `householdId` lấy từ request body.
 - Lấy household/member hiện tại từ session/JWT context.
 - Kiểm tra OWNER/MEMBER ở middleware.
 - Database unique index cho member và household.
@@ -596,7 +541,8 @@ Cần:
 
 - Tạo migration cho schema đầu tiên.
 - Không chạy synchronize trong production.
-- Seed data dev/demo bằng seeder.
+- Dùng bootstrap để tạo role và admin; chỉ dùng seeder dev/demo sau khi đã kiểm tra
+  tác động và xác nhận database an toàn.
 - Giữ migration nhỏ và có thể rollback.
 
 ---
@@ -706,20 +652,21 @@ Nên giữ `createBaseStore` cho các CRUD đơn giản và tạo custom store c
 
 ## Đơn vị và quy đổi tồn kho
 
-Mọi entity liên quan quantity nên lưu cả quantity theo unit giao dịch và quantity quy đổi về base unit.
+Lớp `units` quy đổi chung trong cùng đại lượng; lớp `ingredient_units` bổ sung
+quy cách riêng của từng nguyên liệu. Backend cần xác định đơn vị cơ sở của nguyên
+liệu và cách lưu quy cách đã dùng trước khi quy đổi hoặc ghi giao dịch.
 
 Ví dụ:
 
 ```text
-1 kg gạo
-quantity = 1
-unit_id = kg
-base_unit_id = g
-quantity_base_unit = 1000
+Quy đổi chung: 1 kg = 1000 g
+Quy đổi riêng: 1 hộp trứng = 10 quả trứng
 ```
 
 Backend nên validate:
 
+- Hệ số quy đổi dương; `Attribute` tham chiếu đúng loại đơn vị.
+- Quy cách riêng thuộc đúng nguyên liệu; không áp dụng tỷ lệ của trứng cho nguyên liệu khác.
 - Unit dimension tương thích.
 - Không cộng gram và piece.
 - Không cho quantity âm.
@@ -728,19 +675,19 @@ Backend nên validate:
 
 ---
 
-## FIFO và quản lý lô thực phẩm
+## FEFO và quản lý lô thực phẩm
 
-Khi nấu ăn hoặc điều chỉnh tồn kho, hệ thống nên:
+Khi nấu ăn, hệ thống nên:
 
 1. Lọc `fridge_items AVAILABLE` của household.
-2. Chỉ lấy item có cùng `ingredient_id` hoặc đã được map.
-3. Sắp theo `expiry_date ASC`, sau đó `received_at ASC`.
+2. Chỉ lấy item có cùng `ingredientId` hoặc đã được map.
+3. Sắp theo `expiryDate ASC NULLS LAST`, sau đó `receivedAt ASC`.
 4. Trừ từng lot.
 5. Cập nhật status lot khi quantity bằng 0.
 6. Tạo inventory transaction cho từng lot.
 7. Chạy cả thao tác trong một database transaction.
 
-Ưu tiên FIFO kết hợp hạn sử dụng giúp giảm lãng phí.
+FEFO ưu tiên lô hết hạn trước; `receivedAt` quyết định thứ tự khi hạn dùng bằng nhau.
 
 ---
 
@@ -791,23 +738,25 @@ Luồng đề xuất:
 Ít nhất nên có các index sau:
 
 - `users(email)` unique
-- `household_members(household_id, user_id)` unique
-- `household_members(user_id)`
-- `ingredients(category_id)`
+- `household_members(userId)` và `(householdId, userId)` unique với membership chưa rời và chưa bị xóa
+- `units(code)` unique
+- `ingredient_units(ingredientId, unitId)` unique
+- `ingredients(categoryId)`
 - `ingredients(name)`
-- `ingredients(is_verified)`
-- `recipes(status, is_popular)`
-- `recipe_ingredients(recipe_id)`
-- `fridge_items(household_id, ingredient_id, status)`
-- `fridge_items(household_id, expiry_date)`
-- `inventory_transactions(household_id, created_at)`
-- `inventory_transactions(fridge_item_id)`
-- `shopping_lists(household_id, status, target_date)`
-- `shopping_list_items(shopping_list_id, is_checked)`
-- `meal_plans(household_id, start_date, end_date)`
-- `meal_plan_items(meal_plan_id, plan_date)`
-- `expiry_notifications(status, notify_date)`
-- `ai_suggestion_logs(household_id, created_at)`
+- `ingredients(isVerified)`
+- `recipes(status, isPopular)`
+- `recipe_ingredients(recipeId, ingredientId)` unique
+- `fridge_items(householdId, ingredientId, status)`
+- `fridge_items(householdId, expiryDate)`
+- `inventory_transactions(householdId, createdAt)`
+- `inventory_transactions(fridgeItemId)`
+- `shopping_lists(householdId, status, targetDate)`
+- `shopping_list_items(shoppingListId, isChecked)`
+- `meal_plans(householdId, startDate, endDate)`
+- `meal_plan_items(mealPlanId, planDate, mealSlot, recipeId)` unique
+- `expiry_notifications(fridgeItemId, notifyDate, channel)` unique
+- `expiry_notifications(status, notifyDate)`
+- `ai_suggestion_logs(householdId, createdAt)`
 
 ---
 
@@ -815,17 +764,17 @@ Luồng đề xuất:
 
 ### Backend
 
-```bash
-cd BE
-npm install
-cp .env.example .env
-npm run db:seed
-npm run dev
-```
+1. Cài dependency trong `BE/` bằng `npm install`.
+2. Tạo `.env` từ `.env.example`, cấu hình PostgreSQL và các secret riêng.
+3. Kiểm tra schema và dữ liệu trước khi khởi động: development bật
+   `synchronize`, có thể thay đổi schema. Với database mới, chạy BE để tạo
+   schema hoặc áp dụng migration phù hợp với baseline đã kiểm tra.
+4. Chạy bootstrap theo hướng dẫn [Khởi tạo admin và role](#khởi-tạo-admin-và-role).
+5. Chạy `npm run dev`. Register cần role `USER` đã được bootstrap.
 
 Backend mặc định chạy trên port cấu hình trong `.env`, mặc định là `4000`.
 
-Các lệnh chính:
+Các lệnh thông dụng (chạy tại `BE/`):
 
 ```bash
 npm run build
@@ -833,10 +782,13 @@ npm run start
 npm run test
 npm run db:migrate
 npm run db:migrate:revert
-npm run db:seed
-npm run db:sync
-npm run db:reset
+npm run db:bootstrap
 ```
+
+Không chạy `db:seed` để khởi tạo thông thường: seeder hiện tại xóa user trước
+khi tạo mẫu. Các lệnh `db:sync`, `db:reset`, `db:drop`, `db:recreate` và
+migration có thể thay đổi hoặc xóa dữ liệu; chỉ chạy sau khi xác nhận database
+an toàn, sao lưu và kiểm tra tác động.
 
 ### Frontend
 
@@ -848,7 +800,7 @@ npm run build
 npm run lint
 ```
 
-Frontend mặc định chạy trên Vite port `3000`.
+Frontend cấu hình Vite port `3000`; nếu cổng bận, Vite có thể chọn cổng khác.
 
 ---
 
@@ -919,7 +871,7 @@ Không commit khóa thật hoặc secret vào repository.
 - Tính nguyên liệu thiếu.
 - Tự tạo shopping list từ meal plan.
 - Gợi ý ưu tiên nguyên liệu sắp hết hạn.
-- FIFO inventory.
+- FEFO inventory.
 - Thông báo real-time bằng Socket.IO.
 - Push notification.
 
