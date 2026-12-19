@@ -11,21 +11,21 @@ export enum AttributeTypeEnum {
 
 export enum NotificationTypeEnum {
   SYSTEM = "system",
-  USER = "user",
-  ORDER = "order",
-  ORDER_LINE = "order_line",
-  PRODUCTION = "production",
+  HOUSEHOLD = "household",
+  EXPIRY_WARNING = "expiry_warning", // Nhắc hạn dùng (trước 3 ngày)
+  SHOPPING_LIST = "shopping_list",
+  MEAL_PLAN = "meal_plan",
 }
-
 export enum ActionTypeEnum {
   CREATE = "CREATE",
   UPDATE = "UPDATE",
   DELETE = "DELETE",
-  PENDING = "PENDING",
-  FAILED = "FAILED",
-  UNFIXED = "UNFIXED",
+  SYNC_FRIDGE = "SYNC_FRIDGE",
+  CONSUME_FEFO = "CONSUME_FEFO",
+  MARK_WASTE = "MARK_WASTE",
+  APPROVE = "APPROVE",
+  REJECT = "REJECT",
   DAILY_WARNING = "DAILY_WARNING",
-  REPLY = "REPLY",
 }
 
 export enum GenderEnum {
@@ -57,14 +57,18 @@ export enum FileCategoryEnum {
 export enum EntityTypeEnum {
   AUTH = "auth",
   USER = "user",
+  HOUSEHOLD = "household",
+  CATEGORY = "category",
+  UNIT = "unit",
+  INGREDIENT = "ingredient",
+  RECIPE = "recipe",
+  FRIDGE_ITEM = "fridge_item",
+  INVENTORY_TRANSACTION = "inventory_transaction",
+  SHOPPING_LIST = "shopping_list",
+  MEAL_PLAN = "meal_plan",
+  RECEIPT = "receipt",
+  AI_LOG = "ai_log",
   NOTIFICATION = "notification",
-  ROLE = "role",
-  SKU = "sku",
-  MATERIAL = "material",
-  CUSTOMER = "customer",
-  ATTRIBUTE = "attribute",
-  ORDER = "order",
-  WAREHOUSE = "warehouse",
 }
 
 export enum FileStatusEnum {
@@ -73,62 +77,132 @@ export enum FileStatusEnum {
   ARCHIVED = "archived",
 }
 
-export enum OrderStatusEnum {
-  PENDING = "pending",
-  NG = "ng",
-  LACK = "lack", // thieu hang
-  COMPLETED = "completed",
-  IN_PROGRESS = "in_progress",
-  CANCELLED = "cancelled",
+// =========================================================
+// 1. TÀI KHOẢN & HỘ GIA ĐÌNH
+// =========================================================
+export enum SystemRoleEnum {
+  USER = "USER",
+  ADMIN = "ADMIN",
 }
 
-export enum StockTypeEnum {
-  SKU = "sku",
-  MATERIAL = "material",
+export enum UserStatusEnum {
+  ACTIVE = "ACTIVE",
+  LOCKED = "LOCKED",
+  PENDING = "PENDING",
 }
 
-export enum WarehouseTransactionTypeEnum {
-  IN = "in",
-  OUT = "out",
+export enum HouseholdMemberRoleEnum {
+  OWNER = "OWNER",
+  MEMBER = "MEMBER",
 }
 
-export enum ReferenceTypeEnum {
-  IN = "IN", // phieu nhap
-  OUT = "OUT", // phieu xuat
-  ADJUSTMENT = "ADJUSTMENT", // phieu dieu chinh
-  TRANSFER = "TRANSFER", // phieu chuyen kho
+export enum HouseholdStatusEnum {
+  ACTIVE = "ACTIVE",
+  ARCHIVED = "ARCHIVED",
 }
 
-export enum CustomerTypeEnum {
-  CUSTOMER = "customer",
-  SUPPLIER = "supplier",
+export enum DietTypeEnum {
+  NORMAL = "NORMAL",
+  VEGETARIAN = "VEGETARIAN",
+  VEGAN = "VEGAN",
+  LOW_CARB = "LOW_CARB",
+  KETO = "KETO",
+  HIGH_PROTEIN = "HIGH_PROTEIN",
 }
 
-export enum InventoryTypeEnum {
-  IN = "IN",
-  OUT = "OUT",
+// =========================================================
+// 2. DANH MỤC CHUẨN HÓA & CÔNG THỨC
+// =========================================================
+export enum CategoryTypeEnum {
+  FOOD = "FOOD", // Loại thực phẩm (rau củ, thịt cá, đồ khô...)
+  STORAGE_ZONE = "STORAGE_ZONE", // Khu vực bảo quản
 }
 
-export enum ProductionStatusEnum {
-  DRAFT = "draft", // Nháp
-  IN_PROGRESS = "in_progress", // Đang sản xuất
-  COMPLETED = "completed", // Hoàn thành
-  CANCELLED = "cancelled", // Hủy
+export enum RecipeStatusEnum {
+  DRAFT = "DRAFT",
+  APPROVED = "APPROVED",
 }
 
-export enum SkuCategoryEnum {
-  DRI = "Mũi khoan (Drill) - DRI",
-  ENM = "Mũi phay (End Mill) - ENM",
-  REM = "Mũi doa (Reamer) - REM",
-
-  SDR = "Mũi khoan bậc (Step Drill) - SDR",
-  SEM = "Mũi phay bậc (Step End Mill) - SEM",
-  SRM = "Mũi doa bậc (Step Reamer) - SRM",
+// =========================================================
+// 3. KHO TỦ LẠNH, FEFO & SỔ CÁI TỒN KHO
+// =========================================================
+export enum StorageLocationEnum {
+  FRIDGE = "FRIDGE", // Ngăn mát
+  FREEZER = "FREEZER", // Ngăn đông
+  PANTRY = "PANTRY", // Đồ khô / kệ bếp
 }
-export const stepCategories = [SkuCategoryEnum.SDR, SkuCategoryEnum.SEM, SkuCategoryEnum.SRM];
 
-export enum WarehouseName {
-  KHO_THANH_PHAM = "Kho Thành Phẩm",
-  KHO_NGUYEN_VAT_LIEU = "Kho Nguyên Vật Liệu",
-  KHO_HANG_MAI = "Kho Hàng Mài",
+export enum FridgeItemStatusEnum {
+  AVAILABLE = "AVAILABLE", // Đang còn lô để dùng
+  CONSUMED = "CONSUMED", // Đã dùng hết qua nấu ăn
+  EXPIRED = "EXPIRED", // Đã hết hạn
+  DISCARDED = "DISCARDED", // Đã hủy / bỏ đi
+}
+
+export enum InventoryTransactionTypeEnum {
+  PURCHASE_IN = "PURCHASE_IN", // Nhập lô sau mua sắm
+  COOK_OUT = "COOK_OUT", // Xuất kho FEFO khi nấu món
+  EXPIRE_WASTE = "EXPIRE_WASTE", // Ghi nhận lãng phí do hết hạn/hủy
+  MANUAL_ADJUST = "MANUAL_ADJUST", // Điều chỉnh kiểm kê / hoàn tác
+}
+
+export enum ExpiryAlertLevelEnum {
+  NORMAL = "NORMAL",
+  EXPIRING_SOON = "EXPIRING_SOON", // Trong ngưỡng <= 3 ngày
+  EXPIRED = "EXPIRED",
+  NO_EXPIRY = "NO_EXPIRY",
+}
+
+export enum NotificationChannelEnum {
+  IN_APP = "IN_APP",
+  PUSH = "PUSH",
+  EMAIL = "EMAIL",
+}
+
+export enum NotificationStatusEnum {
+  PENDING = "PENDING",
+  SENT = "SENT",
+  FAILED = "FAILED",
+  SKIPPED = "SKIPPED",
+}
+
+// =========================================================
+// 4. DANH SÁCH MUA SẮM & KẾ HOẠCH BỮA ĂN
+// =========================================================
+export enum PlanningPeriodEnum {
+  DAILY = "DAILY",
+  WEEKLY = "WEEKLY",
+}
+
+export enum ShoppingListStatusEnum {
+  OPEN = "OPEN",
+  COMPLETED = "COMPLETED",
+}
+
+export enum MealPlanStatusEnum {
+  DRAFT = "DRAFT",
+  ACTIVE = "ACTIVE",
+  ARCHIVED = "ARCHIVED",
+}
+
+export enum MealSlotEnum {
+  BREAKFAST = "BREAKFAST",
+  LUNCH = "LUNCH",
+  DINNER = "DINNER",
+  SNACK = "SNACK",
+}
+
+// =========================================================
+// 5. AI, HÓA ĐƠN (BONUS) & AUDIT / FILE
+// =========================================================
+export enum AiContextTypeEnum {
+  RECIPE_SUGGEST = "RECIPE_SUGGEST",
+  MEAL_PLAN = "MEAL_PLAN",
+  OCR_RECEIPT = "OCR_RECEIPT",
+}
+
+export enum ReceiptStatusEnum {
+  PENDING_REVIEW = "PENDING_REVIEW",
+  CONFIRMED = "CONFIRMED",
+  REJECTED = "REJECTED",
 }
