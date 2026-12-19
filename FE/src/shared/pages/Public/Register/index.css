@@ -1,0 +1,51 @@
+.register-form .ant-form-item-control-input-content *.ant-input-outlined {
+  border-radius: 12px !important;
+}
+
+/* Icon mắt: mặc định sáng */
+.register-form .ant-input-affix-wrapper .ant-input-suffix .ant-input-password-icon {
+  cursor: pointer;
+  color: #666;
+}
+
+/* Icon mắt: chế độ tối */
+.dark .register-form .ant-input-affix-wrapper .ant-input-suffix .ant-input-password-icon,
+[data-theme="dark"]
+  .register-form
+  .ant-input-affix-wrapper
+  .ant-input-suffix
+  .ant-input-password-icon {
+  color: #94a3b8;
+}
+
+/* Chống autofill đè nền trắng lên Input & Input.Password ở dark mode */
+.dark .register-form input:-webkit-autofill,
+.dark .register-form input:-webkit-autofill:hover,
+.dark .register-form input:-webkit-autofill:focus,
+.dark .register-form input:-webkit-autofill:active,
+[data-theme="dark"] .register-form input:-webkit-autofill,
+[data-theme="dark"] .register-form input:-webkit-autofill:hover,
+[data-theme="dark"] .register-form input:-webkit-autofill:focus,
+[data-theme="dark"] .register-form input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px #0f172a inset !important;
+  -webkit-text-fill-color: #f1f5f9 !important;
+  caret-color: #f1f5f9 !important;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Bắt buộc input bên trong affix wrapper trong suốt để không lộ khung trắng */
+.dark .register-form .ant-input-affix-wrapper > input.ant-input,
+.dark .register-form .ant-input-affix-wrapper input.ant-input-affix-wrapper-input,
+[data-theme="dark"] .register-form .ant-input-affix-wrapper > input.ant-input {
+  background-color: transparent !important;
+  color: #f1f5f9 !important;
+}
+
+/* Light mode autofill cho đồng bộ */
+.register-form input:-webkit-autofill,
+.register-form input:-webkit-autofill:hover,
+.register-form input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset !important;
+  -webkit-text-fill-color: #0f172a !important;
+  caret-color: #0f172a !important;
+}

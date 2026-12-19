@@ -6,6 +6,7 @@ import { ModifierGroupPage } from "@/modules/modifierGroup";
 import { RolePage } from "@/modules/role";
 import { StorePage } from "@/modules/store";
 import { SettingPage, UserPage } from "@/modules/user";
+import { HouseholdPage } from "@/modules/household/HouseholdPage";
 
 export const desktopPage = {
   DashboardPage,
@@ -19,4 +20,5 @@ export const desktopPage = {
   ModifierGroupPage,
   IngredientPage,
   ItemPage,
+  HouseholdPage,
 };

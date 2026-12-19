@@ -2,7 +2,7 @@ import LoginPage from "./Login";
 import ForgotPasswordPage from "./ForgotPassword";
 import ConfirmOtpPage from "./ConfirmOtp";
 import ConfirmPasswordPage from "./ConfirmPassword";
-
+import RegisterPage from "./Register";
 import ConfirmInviteSuccessPage from "./ConfirmInviteSuccessPage";
 import ConfirmInviteFailedPage from "./ConfirmInviteFailedPage";
 import AuthPage from "./Auth";
@@ -14,5 +14,6 @@ export const publicPage = {
   ConfirmPasswordPage,
   ConfirmInviteSuccessPage,
   ConfirmInviteFailedPage,
+  RegisterPage,
   AuthPage,
 };
