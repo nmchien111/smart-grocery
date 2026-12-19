@@ -1,29 +1,41 @@
 import { ActionTypeEnum, NotificationTypeEnum } from "./enum";
 
-type NotificationContentKey = `${NotificationTypeEnum}.${ActionTypeEnum}`;
+export type NotificationContentKey =
+  `${NotificationTypeEnum}.${ActionTypeEnum}`;
 
-type NotificationContent = {
-  [key in NotificationContentKey]?: string;
-};
+export type NotificationContentMap = Partial<
+  Record<NotificationContentKey, string>
+>;
 
-export const NotificationTitleMap: Record<NotificationTypeEnum, Partial<Record<ActionTypeEnum, string>>> = {
+export const NotificationTitleMap: Record<
+  NotificationTypeEnum,
+  Partial<Record<ActionTypeEnum, string>>
+> = {
   [NotificationTypeEnum.SYSTEM]: {},
-  [NotificationTypeEnum.USER]: {},
-  [NotificationTypeEnum.ORDER]: {},
-  [NotificationTypeEnum.ORDER_LINE]: {
-    [ActionTypeEnum.DAILY_WARNING]: "Đến ngày chạy máy",
+  [NotificationTypeEnum.HOUSEHOLD]: {
+    [ActionTypeEnum.CREATE]: "Thành viên mới tham gia",
   },
-  [NotificationTypeEnum.PRODUCTION]: {
-    [ActionTypeEnum.DAILY_WARNING]: "Đến hạn hoàn thành",
-    [ActionTypeEnum.FAILED]: "Quá hạn hoàn thành",
+  [NotificationTypeEnum.EXPIRY_WARNING]: {
+    [ActionTypeEnum.DAILY_WARNING]: "Thực phẩm sắp hết hạn",
+    [ActionTypeEnum.DELETE]: "Thực phẩm đã quá hạn",
+  },
+  [NotificationTypeEnum.SHOPPING_LIST]: {
+    [ActionTypeEnum.SYNC_FRIDGE]: "Đã đồng bộ tủ lạnh",
+  },
+  [NotificationTypeEnum.MEAL_PLAN]: {
+    [ActionTypeEnum.CREATE]: "Đã tạo kế hoạch bữa ăn",
   },
 };
 
-export const notificationContent: NotificationContent = {
-  [`${NotificationTypeEnum.PRODUCTION}.${ActionTypeEnum.DAILY_WARNING}`]: "Lệnh sản xuất ${} sắp đến hạn (${}) ngày",
-  [`${NotificationTypeEnum.PRODUCTION}.${ActionTypeEnum.FAILED}`]: "Lệnh sản xuất ${} đã quá hạn hoàn thành (${}) ngày",
-  [`${NotificationTypeEnum.ORDER_LINE}.${ActionTypeEnum.DAILY_WARNING}`]:
-    "SKU (${}) của đơn hàng ${} đã đến ngày chạy máy",
-  [`${NotificationTypeEnum.ORDER}.${ActionTypeEnum.DAILY_WARNING}`]: "Đơn hàng ${} sắp đến hạn giao (${} ngày)",
-  [`${NotificationTypeEnum.ORDER}.${ActionTypeEnum.FAILED}`]: "Đơn hàng ${} đã quá hạn giao (${} ngày)",
+export const notificationContent: NotificationContentMap = {
+  [`${NotificationTypeEnum.EXPIRY_WARNING}.${ActionTypeEnum.DAILY_WARNING}`]:
+    "{0} sắp hết hạn sau {1} ngày",
+  [`${NotificationTypeEnum.EXPIRY_WARNING}.${ActionTypeEnum.DELETE}`]:
+    "{0} đã quá hạn {1} ngày",
+  [`${NotificationTypeEnum.SHOPPING_LIST}.${ActionTypeEnum.SYNC_FRIDGE}`]:
+    "Danh sách {0} đã đồng bộ {1} lô vào tủ lạnh",
+  [`${NotificationTypeEnum.MEAL_PLAN}.${ActionTypeEnum.CREATE}`]:
+    "Kế hoạch bữa ăn {0} đã sẵn sàng",
+  [`${NotificationTypeEnum.HOUSEHOLD}.${ActionTypeEnum.CREATE}`]:
+    "{0} vừa tham gia hộ gia đình",
 };

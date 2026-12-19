@@ -14,7 +14,6 @@ import { AuthRelations, AuthSelectFull } from "./auth.select";
 import { User } from "@/database/models/User";
 import { ErrorsMessages } from "@/shared/constants/errors";
 import { AUTH_TYPES } from "./auth.types";
-import { WarehouseName } from "@/shared/constants/enum";
 import { createFullPermissions } from "@/shared/middleware/permission.middleware";
 
 @injectable()

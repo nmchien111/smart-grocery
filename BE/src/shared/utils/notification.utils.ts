@@ -1,32 +1,102 @@
 import { ActionTypeEnum, NotificationTypeEnum } from "../constants/enum";
-import { notificationContent, NotificationTitleMap } from "../constants/notification";
+import {
+  notificationContent,
+  NotificationTitleMap,
+} from "../constants/notification";
 import logger from "./logger";
 
-export const getNotificationData = (data: any, type: NotificationTypeEnum, action: ActionTypeEnum) => {
+export interface NotificationPayloadInput {
+  id?: string | null;
+  name?: string | null;
+  title?: string | null;
+  remainingDays?: number | null;
+  syncedCount?: number | null;
+  expiryDate?: string | Date | null;
+}
+
+export interface NotificationDataResult {
+  title: string;
+  content: string;
+  rawTemplate: string;
+  metadata: {
+    highlightValues: Array<string | number>;
+    expiryDate?: string | Date | null;
+  };
+  oId: string | null;
+  type: NotificationTypeEnum;
+  action: ActionTypeEnum;
+}
+
+const formatTemplate = (
+  template: string,
+  values: Array<string | number>,
+): string => {
+  return template.replace(/\{(\d+)\}/g, (match, indexStr) => {
+    const idx = Number(indexStr);
+    return idx < values.length ? String(values[idx]) : match;
+  });
+};
+
+const getNotificationContent = (
+  type: NotificationTypeEnum,
+  action: ActionTypeEnum,
+): string => {
+  return notificationContent[`${type}.${action}`] ?? "";
+};
+
+export const getNotificationData = (
+  data: NotificationPayloadInput | null | undefined,
+  type: NotificationTypeEnum,
+  action: ActionTypeEnum,
+): NotificationDataResult => {
   try {
-    const highlightValueMap: any = {
-      [NotificationTypeEnum.ORDER_LINE]: {
-        [ActionTypeEnum.DAILY_WARNING]: [data?.sku, data?.code],
+    const label = data?.name ?? data?.title ?? "Mục chưa đặt tên";
+    const days = Math.abs(Number(data?.remainingDays ?? 0));
+    const syncedCount = Number(data?.syncedCount ?? 0);
+
+    const highlightValueMap: Partial<
+      Record<
+        NotificationTypeEnum,
+        Partial<Record<ActionTypeEnum, Array<string | number>>>
+      >
+    > = {
+      [NotificationTypeEnum.EXPIRY_WARNING]: {
+        [ActionTypeEnum.DAILY_WARNING]: [label, days],
+        [ActionTypeEnum.DELETE]: [label, days],
       },
-      [NotificationTypeEnum.PRODUCTION]: {
-        [ActionTypeEnum.DAILY_WARNING]: [data?.code, Math.abs(data?.remainingDays)],
-        [ActionTypeEnum.FAILED]: [data?.code, Math.abs(data?.remainingDays)],
+      [NotificationTypeEnum.SHOPPING_LIST]: {
+        [ActionTypeEnum.SYNC_FRIDGE]: [label, syncedCount],
       },
-      [NotificationTypeEnum.ORDER]: {
-        [ActionTypeEnum.DAILY_WARNING]: [data?.poCode, Math.abs(data?.remainingDays)],
-        [ActionTypeEnum.FAILED]: [data?.poCode, Math.abs(data?.remainingDays)],
+      [NotificationTypeEnum.MEAL_PLAN]: {
+        [ActionTypeEnum.CREATE]: [label],
+      },
+      [NotificationTypeEnum.HOUSEHOLD]: {
+        [ActionTypeEnum.CREATE]: [label],
       },
     };
 
-    let content = getNotificationContent(type, action) + (data?.plannedEndDate ? " Hạn hoàn thành: ${}" : "");
+    const rawTemplate = getNotificationContent(type, action);
+    const highlightValues = highlightValueMap[type]?.[action] ?? [];
+    let content = formatTemplate(rawTemplate, highlightValues);
+
+    if (data?.expiryDate) {
+      content = `${content} (HSD: ${String(data.expiryDate)})`.trim();
+    }
+
+    const title =
+      NotificationTitleMap[type]?.[action] ??
+      NotificationTitleMap[NotificationTypeEnum.SYSTEM]?.[action] ??
+      "Thông báo hệ thống";
 
     return {
-      title: NotificationTitleMap[type][action],
+      title,
       content,
+      rawTemplate,
       metadata: {
-        highlightValues: highlightValueMap[type]?.[action] || highlightValueMap[type] || [],
+        highlightValues,
+        expiryDate: data?.expiryDate ?? null,
       },
-      oId: data?.id || null,
+      oId: data?.id ?? null,
       type,
       action,
     };
@@ -34,8 +104,4 @@ export const getNotificationData = (data: any, type: NotificationTypeEnum, actio
     logger.error("Error generating notification data:", error);
     throw error;
   }
-};
-
-const getNotificationContent = (type: NotificationTypeEnum, action: ActionTypeEnum): string => {
-  return notificationContent[`${type}.${action}`] || "";
 };

@@ -12,8 +12,9 @@ export class Notification extends BaseEntity {
   @Column({ type: "text" })
   content!: string;
 
-  @Column({ type: "int", nullable: true, default: null })
-  oId: number | null;
+  // Trong Notification entity
+  @Column({ type: "uuid", nullable: true, default: null })
+  oId: string | null;
 
   @Column({ type: "enum", enum: NotificationTypeEnum })
   type!: NotificationTypeEnum;
@@ -24,6 +25,9 @@ export class Notification extends BaseEntity {
   @Column({ type: "jsonb", nullable: true })
   metadata?: any;
 
-  @OneToMany(() => UserNotification, (notification) => notification.notification)
+  @OneToMany(
+    () => UserNotification,
+    (notification) => notification.notification,
+  )
   userNotifications?: UserNotification[];
 }
