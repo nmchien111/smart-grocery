@@ -26,6 +26,7 @@ export const MODULES = [
   "user",
   "store",
   "role",
+  "household",
 
   "area",
   "customer",
@@ -92,6 +93,7 @@ export const moduleMap: Record<Module, string> = {
 
   area: "Danh sách khu vực",
   store: "Danh sách cửa hàng",
+  household: "Danh sách hộ gia đình",
 
   // Core / config
   user: "Danh sách nhân sự",

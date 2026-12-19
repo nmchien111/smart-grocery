@@ -24,6 +24,10 @@ export const apiEndpoint = {
     inventory: "/dashboard/inventory",
   },
 
+  household: {
+    base: "/household",
+  },
+
   store: {
     base: "/store",
     first: "/store/first",
@@ -67,6 +71,7 @@ export const apiEndpoint = {
 
   // auth
   auth: {
+    register: "/auth/register",
     login: "/auth/login",
     logout: "/auth/logout",
     info: "/auth/me",

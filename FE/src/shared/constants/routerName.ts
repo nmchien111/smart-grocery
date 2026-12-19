@@ -1,4 +1,5 @@
 export const publicRoutesName = {
+  register: "/register",
   login: "/login",
   errorNetwork: "/error-network",
   error404: "/error-404",
@@ -56,6 +57,8 @@ export const privateRoutesName = {
 
   // TODO: Setting
   setting: "/setting",
+
+  household: "/household",
 };
 
 export interface RouteTitleMap {
@@ -67,6 +70,11 @@ export interface RouteTitleMap {
 }
 
 export const routeTitleMap: RouteTitleMap = {
+  register: {
+    path: publicRoutesName.register,
+    title: "Đăng ký",
+    subtitle: "Vui lòng đăng ký để tiếp tục",
+  },
   login: {
     path: publicRoutesName.login,
     title: "Đăng nhập",
@@ -164,5 +172,10 @@ export const routeTitleMap: RouteTitleMap = {
     path: privateRoutesName.categories.permission,
     title: "Phân quyền",
     subtitle: "Quản lý phân quyền hệ thống",
+  },
+  household: {
+    path: privateRoutesName.household,
+    title: "Hộ gia đình",
+    subtitle: "Quản lý thông tin hộ gia đình",
   },
 };

@@ -76,11 +76,11 @@ export enum AttributeTypeEnum {
 
 export enum RoleTypeEnum {
   SYSTEM = "system",
-  STORE = "store",
+  USER = "user",
 }
 export const roleTypeMap: Record<RoleTypeEnum, string> = {
   [RoleTypeEnum.SYSTEM]: "Hệ thống",
-  [RoleTypeEnum.STORE]: "Cửa hàng",
+  [RoleTypeEnum.USER]: "Người dùng",
 };
 
 export const attributeTypeMap: Record<AttributeTypeEnum, string> = {
