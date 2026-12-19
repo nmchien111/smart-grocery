@@ -1,0 +1,107 @@
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
+import { FormatData } from "@/shared/interfaces/format";
+import { PermissionStructure } from "@/shared/constants/permission";
+import { Filter, ThemeMode } from "@/shared/interfaces/common";
+import { UserInfo } from "../interfaces/auth";
+import { Store } from "@/modules/store";
+
+export interface GlobalState {
+  horizontal: boolean;
+  collapsed: boolean;
+  isMobile: boolean;
+  drawerOpen: boolean;
+  info: UserInfo | null;
+  format: FormatData | null;
+  permissions: PermissionStructure | null;
+  totalUnread: number;
+  customTitle: string | null;
+  themeMode: ThemeMode;
+  filter: Filter;
+  currentStore: Store | null;
+}
+
+const getDefaultTheme = (): ThemeMode => {
+  const saved = localStorage.getItem("themeMode") as ThemeMode | null;
+  if (saved) return saved;
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+};
+
+const initialState: GlobalState = {
+  // horizontal: localStorage.getItem("layout") !== "vertical",
+  horizontal: false,
+  collapsed: false,
+  isMobile:
+    typeof navigator !== "undefined" ? /Mobi|Android|iPhone/i.test(navigator.userAgent) : false,
+  drawerOpen: false,
+  info: null,
+  format: null,
+  permissions: null,
+  totalUnread: 0,
+  customTitle: null,
+  themeMode: getDefaultTheme(),
+  filter: {},
+  currentStore: null,
+};
+
+const clientSlice = createSlice({
+  name: "client",
+  initialState,
+  reducers: {
+    setHorizontal: (state, action: PayloadAction<boolean>) => {
+      state.horizontal = action.payload;
+      localStorage.setItem("layout", action.payload ? "horizontal" : "vertical");
+    },
+    setCollapsed: (state, action: PayloadAction<boolean>) => {
+      state.collapsed = action.payload;
+    },
+    setIsMobile: (state, action: PayloadAction<boolean>) => {
+      state.isMobile = action.payload;
+    },
+    setDrawerOpen: (state, action: PayloadAction<boolean>) => {
+      state.drawerOpen = action.payload;
+    },
+    setInfo: (state, action: PayloadAction<UserInfo | null | undefined>) => {
+      state.info = action.payload || null;
+      state.permissions = action.payload?.permissions || null;
+      if (action.payload?.store) {
+        state.currentStore = action.payload.store;
+      }
+    },
+    setFormat: (state, action: PayloadAction<FormatData>) => {
+      state.format = action.payload;
+    },
+    setPermissions: (state, action: PayloadAction<PermissionStructure | null>) => {
+      state.permissions = action.payload;
+    },
+    setTotalUnread: (state, action: PayloadAction<number>) => {
+      state.totalUnread = action.payload;
+    },
+    setCustomTitle: (state, action: PayloadAction<string | null>) => {
+      state.customTitle = action.payload;
+    },
+    setThemeMode: (state, action: PayloadAction<ThemeMode>) => {
+      state.themeMode = action.payload;
+      localStorage.setItem("themeMode", action.payload);
+    },
+    setFilter: (state, action: PayloadAction<Filter>) => {
+      state.filter = action.payload;
+    },
+  },
+});
+
+export const {
+  setHorizontal,
+  setCollapsed,
+  setIsMobile,
+  setDrawerOpen,
+  setInfo,
+  setFormat,
+  setPermissions,
+  setTotalUnread,
+  setCustomTitle,
+  setThemeMode,
+  setFilter,
+} = clientSlice.actions;
+
+export default clientSlice.reducer;

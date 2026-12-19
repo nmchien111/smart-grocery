@@ -1,0 +1,21 @@
+import { AddUpdateAreaPage, AreaPage } from "@/modules/area";
+import { DashboardPage } from "@/modules/dashboard";
+import { IngredientPage } from "@/modules/ingredient";
+import { ItemPage } from "@/modules/item";
+import { ModifierGroupPage } from "@/modules/modifierGroup";
+import { RolePage } from "@/modules/role";
+import { StorePage } from "@/modules/store";
+import { UserPage } from "@/modules/user";
+
+export const desktopPage = {
+  DashboardPage,
+  UserPage,
+  RolePage,
+  StorePage,
+  AreaPage,
+  AddUpdateAreaPage,
+
+  ModifierGroupPage,
+  IngredientPage,
+  ItemPage,
+};

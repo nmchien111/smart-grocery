@@ -1,0 +1,75 @@
+# This workflow will do a clean installation of node dependencies, cache/restore them, build the source code and run tests across different versions of node
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
+
+name: BE_CGR
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+    inputs:
+      clear_cache:
+        description: "Clear cache before build"
+        required: false
+        default: "false"
+        type: choice
+        options:
+          - "false"
+          - "true"
+
+jobs:
+  build:
+    runs-on: self-hosted
+
+    strategy:
+      matrix:
+        node-version: [22.x]
+        # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
+
+    steps:
+      # - name: Zip 'uploads' folder
+      #   run: tar -czf uploads_backup.tar.gz -C /www/wwwroot/be/_work/BE_XE_NOI_BAI/BE_XE_NOI_BAI/uploads .
+
+      # - name: copy 'uploads' folder
+      #   run: cp uploads_backup.tar.gz /www/wwwroot/be/_work/BE_XE_NOI_BAI
+
+      # Step 1: Checkout code
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          clean: true
+
+      # Step 2: Set up Node.js
+      - name: Use Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      # Step 3: Install dependencies
+      - name: Install dependencies
+        run: yarn
+
+      # Step 4: Write env file
+      - name: Write env file
+        run: |
+          touch .env
+          echo "${{ secrets.PROD_ENV_FILE }}" > .env
+
+      # # # # Step 5: create uploads folder if not exists
+      # - name: restore sshpass and restore file uploads zip to uploads folder
+      #   run: "if [ -f /www/wwwroot/be/_work/BE_XE_NOI_BAI/uploads_backup.tar.gz ]; then tar -xzf /www/wwwroot/be/_work/BE_XE_NOI_BAI/uploads_backup.tar.gz -C /www/wwwroot/be/_work/BE_XE_NOI_BAI/BE_XE_NOI_BAI/uploads; fi"
+
+      # Step 6 : Buld project
+      - name: Build project
+        run: yarn build
+
+      # # # Step 7: Start with pm2
+      # - name: Start with pm2
+      #   timeout-minutes: 5
+      #   env:
+      #     PM2_HOME: /root/.pm2
+      #   run: |
+      #     echo "Restarting BE with PM2..."
+      #     /root/.nvm/versions/node/v24.14.0/bin/pm2 restart ecosystem.config.js
+
+      #     echo "PM2 status:"
+      #     /root/.nvm/versions/node/v24.14.0/bin/pm2 status
