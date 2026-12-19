@@ -13,6 +13,7 @@ export const AuthSelectLite: FindOptionsSelect<User> = {
   isActive: true,
   canLogin: true,
   address: true,
+  roleId: true,
 };
 
 export const AuthSelectBasic: FindOptionsSelect<User> = {
@@ -21,7 +22,15 @@ export const AuthSelectBasic: FindOptionsSelect<User> = {
 
 export const AuthSelectFull: FindOptionsSelect<User> = {
   ...AuthSelectBasic,
-  password: true,
+  role: {
+    id: true,
+    name: true,
+    code: true,
+    type: true,
+    permissions: true,
+  },
 };
 
-export const AuthRelations: FindOptionsRelations<User> = {};
+export const AuthRelations: FindOptionsRelations<User> = {
+  role: true,
+};

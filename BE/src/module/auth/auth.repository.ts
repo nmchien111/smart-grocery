@@ -1,7 +1,19 @@
 import { injectable } from "inversify";
 import { BaseRepository } from "@/shared/base/BaseRepository";
 import { User } from "@/database/models/User";
+import { Role, RoleTypeEnum } from "@/database/models/Role";
+import DatabaseConfig from "@/config/database";
 import { AuthRelations, AuthSelectFull } from "./auth.select";
+
+export interface CreateRegisteredUserInput {
+  name: string;
+  username: string;
+  email: string;
+  password: string;
+  roleId: string;
+  isActive: boolean;
+  canLogin: boolean;
+}
 
 @injectable()
 export class AuthRepository extends BaseRepository<User> {
@@ -10,37 +22,91 @@ export class AuthRepository extends BaseRepository<User> {
   protected relations = AuthRelations;
   protected enableFileAttachment: boolean = false;
 
-  async findByIdentifier(identifier: string): Promise<User | null> {
+  private getSafeRepository() {
     const repo = this.getRepository();
     if (!repo) {
-      throw new Error("Repository not initialized - database connection may not be ready");
+      throw new Error(
+        "Repository not initialized - database connection may not be ready",
+      );
     }
+    return repo;
+  }
+
+  async findByIdentifier(identifier: string): Promise<User | null> {
+    const repo = this.getSafeRepository();
+    const trimmed = identifier.trim();
+    const lower = trimmed.toLowerCase();
+
+    if (trimmed.includes("@")) {
+      return await repo.findOne({
+        where: { email: lower },
+        relations: AuthRelations,
+        select: { ...AuthSelectFull, password: true },
+      });
+    }
+
     return await repo.findOne({
-      where: [{ email: identifier }, { phone: identifier }, { username: identifier }],
+      where: [{ username: trimmed }, { phone: trimmed }],
+      relations: AuthRelations,
+      select: { ...AuthSelectFull, password: true },
+    });
+  }
+
+  async findByIdWithPassword(userId: string): Promise<User | null> {
+    const repo = this.getSafeRepository();
+    return await repo.findOne({
+      where: { id: userId },
+      select: {
+        id: true,
+        password: true,
+        isActive: true,
+        canLogin: true,
+      },
     });
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    return await this.getRepository().findOne({
-      where: { email },
+    const repo = this.getSafeRepository();
+    return await repo.findOne({
+      where: { email: email.trim().toLowerCase() },
     });
   }
 
   async findByUsername(username: string): Promise<User | null> {
-    return await this.getRepository().findOne({
-      where: { username },
+    const repo = this.getSafeRepository();
+    return await repo.findOne({
+      where: { username: username.trim() },
     });
   }
 
   async findByPhone(phone: string): Promise<User | null> {
-    return await this.getRepository().findOne({
-      where: { phone },
+    const repo = this.getSafeRepository();
+    return await repo.findOne({
+      where: { phone: phone.trim() },
     });
   }
 
-  async updateRefreshToken(userId: string, refreshToken: string | null): Promise<void> {
-    await this.getRepository().update(userId, {
-      refreshToken: refreshToken || undefined,
-    } as any);
+  async findDefaultUserRole(
+    code = "USER",
+    type: RoleTypeEnum = RoleTypeEnum.USER,
+  ): Promise<Role | null> {
+    const roleRepo = DatabaseConfig.getRepository(Role);
+    return await roleRepo.findOne({
+      where: { code, type },
+    });
+  }
+
+  async createRegisteredUser(input: CreateRegisteredUserInput): Promise<User> {
+    const repo = this.getSafeRepository();
+    const entity = repo.create({
+      name: input.name,
+      username: input.username,
+      email: input.email,
+      password: input.password,
+      roleId: input.roleId,
+      isActive: input.isActive,
+      canLogin: input.canLogin,
+    });
+    return await repo.save(entity);
   }
 }
