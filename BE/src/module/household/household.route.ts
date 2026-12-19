@@ -9,7 +9,7 @@ import {
 } from "./household.validator";
 import { HOUSEHOLD_TYPES } from "./household.types";
 import { HouseholdController } from "./household.controller";
-import { permissionMiddleware } from "@/shared/middleware/permission.middleware";
+import { ServiceUnavailableError } from "@/shared/types/errors";
 
 @injectable()
 export class HouseholdRouter {
@@ -26,28 +26,24 @@ export class HouseholdRouter {
   private initializeRoutes(): void {
     this.router.get(
       "/",
-      permissionMiddleware("household", "read"),
       zodValidate(HouseholdQuerySchema, "query"),
       this.householdController.getAllWithPagination,
     );
 
     this.router.post(
       "/",
-      permissionMiddleware("household", "create"),
       zodValidate(CreateHouseholdSchema, "body"),
       this.householdController.create,
     );
 
     this.router.get(
       "/:id",
-      permissionMiddleware("household", "read"),
       zodValidate(HouseholdParamsSchema, "params"),
       this.householdController.getById,
     );
 
     this.router.put(
       "/:id",
-      permissionMiddleware("household", "update"),
       zodValidate(HouseholdParamsSchema, "params"),
       zodValidate(UpdateHouseholdSchema, "body"),
       this.householdController.update,
@@ -55,9 +51,8 @@ export class HouseholdRouter {
 
     this.router.delete(
       "/:id",
-      permissionMiddleware("household", "delete"),
       zodValidate(HouseholdParamsSchema, "params"),
-      this.householdController.delete,
+      (_req, _res, next) => next(new ServiceUnavailableError("Household deletion is not available")),
     );
   }
 

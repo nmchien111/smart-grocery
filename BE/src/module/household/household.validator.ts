@@ -2,14 +2,10 @@ import { z } from "zod";
 import {
   BaseQuerySchema,
   BaseParamsSchema,
-  DateTransform,
   BaseCreateSchema,
   BaseUpdateSchema,
 } from "@/shared/base/BaseValidator";
-import {
-  HouseholdMemberRoleEnum,
-  HouseholdStatusEnum,
-} from "@/shared/constants/enum";
+import { HouseholdMemberRoleEnum } from "@/shared/constants/enum";
 
 export const CreateHouseholdSchema = BaseCreateSchema.extend({
   code: z.string().trim().max(50).nullable().optional(),
@@ -18,20 +14,11 @@ export const CreateHouseholdSchema = BaseCreateSchema.extend({
     .trim()
     .min(1, "Tên hộ gia đình không được để trống")
     .max(120),
-  inviteCode: z.string().trim().max(32).nullable().optional(),
-  inviteExpiresAt: DateTransform.nullable().optional(),
-  isActive: z.boolean().optional(),
-  status: z.nativeEnum(HouseholdStatusEnum).optional(),
-  createdById: z.uuid().nullable().optional(),
 });
 
 export const UpdateHouseholdSchema = BaseUpdateSchema.extend({
   code: z.string().trim().max(50).nullable().optional(),
   name: z.string().trim().min(1).max(120).optional(),
-  inviteCode: z.string().trim().max(32).nullable().optional(),
-  inviteExpiresAt: DateTransform.nullable().optional(),
-  isActive: z.boolean().optional(),
-  status: z.nativeEnum(HouseholdStatusEnum).optional(),
 });
 
 export const JoinHouseholdByInviteSchema = z.object({
