@@ -4,6 +4,7 @@ import { AuthRouter, AUTH_TYPES } from "@/module/auth";
 import { FILE_TYPES, FileRouter } from "@/module/file";
 import { PERMISSION_TYPES, PermissionRouter } from "@/module/permission";
 import { USER_TYPES, UserRouter } from "@/module/user";
+import { HOUSEHOLD_TYPES, HouseholdRouter } from "@/module/household";
 import {
   authenticate,
   authorization,
@@ -14,6 +15,9 @@ import { Router } from "express";
 const router = Router();
 const authRouter = container.get<AuthRouter>(AUTH_TYPES.AuthRouter);
 const userRouter = container.get<UserRouter>(USER_TYPES.UserRouter);
+const householdRouter = container.get<HouseholdRouter>(
+  HOUSEHOLD_TYPES.HouseholdRouter,
+);
 const attributeRouter = container.get<AttributeRouter>(
   ATTRIBUTE_TYPES.AttributeRouter,
 );
@@ -29,6 +33,8 @@ router.use("/user", userRouter.getRouter());
 router.use("/attribute", attributeRouter.getRouter());
 router.use("/file", fileRouter.getRouter());
 router.use("/role", permissionRouter.getRouter());
+
+router.use("/household", householdRouter.getRouter());
 router.use("/code", getCode);
 
 export default router;
