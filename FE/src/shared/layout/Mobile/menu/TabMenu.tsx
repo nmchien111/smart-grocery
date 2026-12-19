@@ -41,6 +41,7 @@ const MobileTabMenu: React.FC = () => {
     })),
     ...menuItems.flatMap((item) => (item && "children" in item ? item.children || [] : [])),
     { key: privateRoutesName.setting, label: "Cài đặt" },
+    { key: privateRoutesName.household, label: "Hộ gia đình" },
   ].filter(Boolean);
 
   const setupMenu: MenuProps = {
@@ -52,7 +53,8 @@ const MobileTabMenu: React.FC = () => {
     otherItems.some((child: any) => location.pathname.startsWith(child.key.toString()));
 
   const activeTab = flatTabs.findIndex((tab: any) => isActivePath(tab.key));
-  const activeIndex = activeTab !== -1 ? activeTab : isActivePathCategories() ? flatTabs.length : -1;
+  const activeIndex =
+    activeTab !== -1 ? activeTab : isActivePathCategories() ? flatTabs.length : -1;
   const tabCount = flatTabs.length + (otherItems.length > 0 ? 1 : 0);
 
   return (
