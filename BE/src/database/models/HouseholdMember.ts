@@ -1,11 +1,21 @@
 import { BaseEntity } from "@/shared/base/BaseEntity";
-import { Column, Entity, JoinColumn, ManyToOne, Unique } from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne } from "typeorm";
 import { Household } from "./Household";
 import { User } from "./User";
 import { HouseholdMemberRoleEnum } from "@/shared/constants/enum";
 
 @Entity("household_members")
-@Unique(["householdId", "userId"])
+@Index("uq_hm_active_user", ["userId"], {
+  unique: true,
+  where: '"leftAt" IS NULL AND "deletedAt" IS NULL',
+})
+@Index("uq_hm_active_household_user", ["householdId", "userId"], {
+  unique: true,
+  where: '"leftAt" IS NULL AND "deletedAt" IS NULL',
+})
+@Index("idx_hm_household_role_active", ["householdId", "role"], {
+  where: '"leftAt" IS NULL AND "deletedAt" IS NULL',
+})
 export class HouseholdMember extends BaseEntity {
   @Column({ type: "uuid" })
   householdId: string;
@@ -22,6 +32,9 @@ export class HouseholdMember extends BaseEntity {
 
   @Column({ type: "timestamptz", default: () => "NOW()" })
   joinedAt: Date;
+
+  @Column({ type: "timestamptz", nullable: true, default: null })
+  leftAt: Date | null;
 
   @ManyToOne(() => Household, (household) => household.members, {
     onDelete: "CASCADE",

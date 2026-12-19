@@ -6,7 +6,6 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
-  Unique,
 } from "typeorm";
 import { User } from "./User";
 import { HouseholdMember } from "./HouseholdMember";
@@ -43,6 +42,13 @@ export class Household extends BaseEntity {
   @ManyToOne(() => User, { onDelete: "SET NULL" })
   @JoinColumn({ name: "createdById" })
   createdBy?: User | null;
+
+  @Column({ type: "uuid", nullable: true, default: null })
+  lastOwnerId: string | null;
+
+  @ManyToOne(() => User, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "lastOwnerId" })
+  lastOwner?: User | null;
 
   @OneToMany(() => HouseholdMember, (member) => member.household)
   members?: HouseholdMember[];

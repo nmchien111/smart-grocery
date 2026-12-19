@@ -1,6 +1,7 @@
 import { Attribute } from "./Attribute";
 import { File } from "./File";
 import { Household } from "./Household";
+import { HouseholdLeaveRequest } from "./HouseholdLeaveRequest";
 import { HouseholdMember } from "./HouseholdMember";
 import { Notification } from "./Notification";
 import { Role } from "./Role";
@@ -25,4 +26,5 @@ export const entities = [
   Attribute,
   Household,
   HouseholdMember,
+  HouseholdLeaveRequest,
 ];
