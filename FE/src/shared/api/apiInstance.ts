@@ -1,6 +1,6 @@
 import axios from "axios";
 import { publicRoutesName } from "../constants/routerName";
-import { BASE_URL } from "../constants/apiEndpoint";
+import { apiEndpoint, BASE_URL } from "../constants/apiEndpoint";
 
 const apiInstance = axios.create({
   baseURL: BASE_URL,
@@ -42,8 +42,11 @@ apiInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     const { response } = error;
+    const isLoginRequest =
+      error.config?.method?.toLowerCase() === "post" &&
+      error.config?.url === apiEndpoint.auth.login;
 
-    if (response) {
+    if (response && !isLoginRequest) {
       const { status = 500 } = response || {};
 
       if ((status === 401 || status === 403) && !isSessionExpired) {

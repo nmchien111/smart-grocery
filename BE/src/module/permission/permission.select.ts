@@ -5,7 +5,6 @@ import { FindOptionsRelations, FindOptionsSelect } from "typeorm";
 export const PermissionSelectBasic: FindOptionsSelect<Role> = {
   ...BaseSelect,
   name: true,
-  code: true,
   type: true,
   permissions: true,
 };

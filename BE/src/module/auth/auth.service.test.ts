@@ -16,7 +16,7 @@ describe("registration role", () => {
     const repository = {
       findByEmail: jest.fn<() => Promise<null>>().mockResolvedValue(null),
       findByUsername: jest.fn<() => Promise<null>>().mockResolvedValue(null),
-      findDefaultUserRole: jest.fn<(code: string, type: RoleTypeEnum) => Promise<{ id: string }>>().mockResolvedValue({ id: "user-role" }),
+      findDefaultUserRole: jest.fn<(type: RoleTypeEnum) => Promise<{ id: string }>>().mockResolvedValue({ id: "user-role" }),
       createRegisteredUser: jest.fn<(input: object) => Promise<object>>().mockResolvedValue({
         id: "new-user", name: data.name, username: data.username, email: data.email,
       }),
@@ -25,7 +25,7 @@ describe("registration role", () => {
     const service = new AuthService(repository as unknown as AuthRepository);
     const parsed = RegisterSchema.parse({ ...data, roleId: "attacker-role" });
     const result = await service.register(parsed);
-    expect(repository.findDefaultUserRole).toHaveBeenCalledWith("USER", RoleTypeEnum.USER);
+    expect(repository.findDefaultUserRole).toHaveBeenCalledWith(RoleTypeEnum.USER);
     expect(repository.createRegisteredUser).toHaveBeenCalledWith(expect.objectContaining({
       roleId: "user-role", password: "hashed",
     }));

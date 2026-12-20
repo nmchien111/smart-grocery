@@ -34,7 +34,7 @@ export const config = {
   JWT_REFRESH_EXPIRES_IN: process.env.JWT_REFRESH_EXPIRES_IN || "7d",
 
   // App
-  APP_NAME: process.env.APP_NAME || "Backend App",
+  APP_NAME: process.env.APP_NAME || "Smart Grocery",
   APP_VERSION: process.env.APP_VERSION || "1.0.0",
 
   UPLOAD_DIR: process.env.UPLOAD_DIR || "uploads",

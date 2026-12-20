@@ -107,6 +107,12 @@ export enum HouseholdStatusEnum {
   ARCHIVED = "ARCHIVED",
 }
 
+export enum HouseholdLeaveRequestStatusEnum {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
 export enum DietTypeEnum {
   NORMAL = "NORMAL",
   VEGETARIAN = "VEGETARIAN",

@@ -16,6 +16,7 @@ import { configViewEngine } from "./config/viewEngine";
 import path from "path";
 import { AutoClearTempJob } from "./job/autoClearTemp.job";
 import { createServer } from "http";
+import { Server as SocketIOServer } from "socket.io";
 import Socket from "./config/socket";
 import passport from "passport";
 import session from "express-session";
@@ -23,54 +24,45 @@ import { initializePassport } from "./config/passport";
 
 class App {
   public app: express.Application;
-  private isInitialized: boolean = false;
+  private readonly initialization: Promise<void>;
+  private socketServer: SocketIOServer | null = null;
+  private serverStart: Promise<void> | null = null;
+  private stopping = false;
 
   constructor() {
     this.app = express();
-    this.initializeApp();
+    this.initialization = this.initializeApp();
   }
 
   private async initializeApp(): Promise<void> {
-    if (this.isInitialized) return;
-
-    try {
-      await this.initializeDatabase();
-      this.initializeMiddleware();
-      this.initializeRoutes();
-      this.initializeErrorHandling();
-      this.initializeJobs();
-      this.isInitialized = true;
-    } catch (error) {
-      logger.error("Failed to initialize app:", error);
-      process.exit(1);
-    }
+    await this.initializeDatabase();
+    if (this.stopping) return;
+    this.initializeMiddleware();
+    this.initializeRoutes();
+    this.initializeErrorHandling();
+    this.initializeJobs();
   }
 
   private async initializeDatabase(): Promise<void> {
-    try {
-      await DatabaseConfig.initialize();
-      logger.info("🎲 Database connected successfully");
+    await DatabaseConfig.initialize();
+    logger.info("🎲 Database connected successfully");
 
-      const fullRepo = Object.fromEntries(
-        entities.map((entity) => [
-          entity.name,
-          DatabaseConfig.getRepository(entity),
-        ]),
-      );
+    const fullRepo = Object.fromEntries(
+      entities.map((entity) => [
+        entity.name,
+        DatabaseConfig.getRepository(entity),
+      ]),
+    );
 
-      this.app.use((req, res, next) => {
-        res.locals.fullRepo = fullRepo;
-        res.locals.dataSource = DatabaseConfig;
-        next();
-      });
+    this.app.use((req, res, next) => {
+      res.locals.fullRepo = fullRepo;
+      res.locals.dataSource = DatabaseConfig;
+      next();
+    });
 
-      // if (!RedisConfig.isConnected()) {
-      //   await RedisConfig.connect();
-      // }
-    } catch (error) {
-      logger.error("Database connection failed:", error);
-      process.exit(1);
-    }
+    // if (!RedisConfig.isConnected()) {
+    //   await RedisConfig.connect();
+    // }
   }
 
   private initializeMiddleware(): void {
@@ -144,52 +136,102 @@ class App {
   }
 
   public async listen(): Promise<void> {
-    while (!this.isInitialized) {
-      await new Promise((resolve) => setTimeout(resolve, 100));
-    }
+    await this.initialization;
+    if (this.stopping) return;
 
     // ✅ Tạo HTTP server duy nhất
     const httpServer = createServer(this.app);
 
     // Gắn socket.io vào server đó
-    Socket.init(httpServer);
+    this.socketServer = Socket.init(httpServer);
 
     // Chạy server chung
-    httpServer.listen(config.PORT, () => {
+    this.serverStart = new Promise((resolve, reject) => {
+      httpServer.once("error", reject);
+      httpServer.listen(config.PORT, () => {
+        httpServer.off("error", reject);
+        resolve();
+      });
+    });
+    await this.serverStart;
+    if (!this.stopping) {
       logger.info(`🚀 Server running on port ${config.PORT}`);
       logger.info(`🌍 Environment: ${config.NODE_ENV}`);
-    });
+    }
   }
 
   public async shutdown(): Promise<void> {
+    this.stopping = true;
     try {
-      await DatabaseConfig.close();
-      // await RedisConfig.disconnect();
-      logger.info("Database and Redis connections closed");
-      process.exit(0);
+      await this.initialization;
     } catch (error) {
-      logger.error("Error during shutdown:", error);
-      process.exit(1);
+      logger.error(`Initialization did not complete: ${error instanceof Error ? error.message : String(error)}`);
     }
+    AutoClearTempJob.stop();
+    if (this.serverStart) {
+      try {
+        await this.serverStart;
+      } catch (error) {
+        logger.error(`HTTP server did not start: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    }
+    if (this.socketServer) {
+      const io = this.socketServer;
+      await new Promise<void>((resolve, reject) => {
+        io.close((error) => {
+          if (error && (error as NodeJS.ErrnoException).code !== "ERR_SERVER_NOT_RUNNING") {
+            reject(error);
+          } else {
+            resolve();
+          }
+        }).catch(reject);
+      });
+    }
+    if (DatabaseConfig.isInitialized) {
+      await DatabaseConfig.destroy();
+    }
+    logger.info("Server, jobs and database stopped");
   }
 }
 
 const app = new App();
-app.listen();
+let shutdownStarted = false;
 
-process.on("SIGINT", async () => {
-  logger.info("SIGINT received. Shutting down gracefully...");
-  await app.shutdown();
+async function shutdown(exitCode: number): Promise<void> {
+  if (shutdownStarted) return;
+  shutdownStarted = true;
+  const timeout = setTimeout(() => {
+    logger.error("Shutdown timed out; forcing exit");
+    process.exit(1);
+  }, 10000);
+  timeout.unref();
+  try {
+    await app.shutdown();
+  } catch (error) {
+    logger.error(`Shutdown failed: ${error instanceof Error ? error.message : String(error)}`);
+    exitCode = 1;
+  } finally {
+    clearTimeout(timeout);
+  }
+  process.exit(exitCode);
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGUSR2"] as const) {
+  process.once(signal, () => {
+    logger.info(`${signal} received. Shutting down gracefully...`);
+    void shutdown(0);
+  });
+}
+process.once("uncaughtException", (error) => {
+  logger.error(`Uncaught exception: ${error.message}`);
+  void shutdown(1);
 });
-process.on("SIGTERM", async () => {
-  logger.info("SIGTERM received. Shutting down gracefully...");
-  await app.shutdown();
+process.once("unhandledRejection", (reason) => {
+  logger.error(`Unhandled rejection: ${String(reason)}`);
+  void shutdown(1);
 });
-process.on("uncaughtException", async (error) => {
-  logger.error("Uncaught Exception:", error);
-  await app.shutdown();
-});
-process.on("unhandledRejection", async (reason, promise) => {
-  logger.error("Unhandled Rejection at:", promise, "reason:", reason);
-  await app.shutdown();
+
+app.listen().catch((error: unknown) => {
+  logger.error(`Server startup failed: ${error instanceof Error ? error.message : String(error)}`);
+  void shutdown(1);
 });

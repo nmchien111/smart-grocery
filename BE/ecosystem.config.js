@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "QLBH",
+      name: "smart-grocery-backend",
       script: "dist/index.js",
       instances: 1,
       autorestart: true,

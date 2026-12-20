@@ -1,4 +1,4 @@
-import { Entity, Column, OneToMany, Index } from "typeorm";
+import { Entity, Column, OneToMany } from "typeorm";
 import { BaseEntity } from "@/shared/base/BaseEntity";
 import { User } from "./User";
 
@@ -44,16 +44,9 @@ export type PermissionStructure = {
 };
 
 @Entity("roles")
-@Index("uq_roles_code_active", ["code"], {
-  unique: true,
-  where: '"code" IS NOT NULL AND "deletedAt" IS NULL',
-})
 export class Role extends BaseEntity {
   @Column({ type: "varchar", length: 255 })
   name: string;
-
-  @Column({ type: "varchar", length: 255, nullable: true, default: null })
-  code: string | null;
 
   @Column({
     type: "enum",

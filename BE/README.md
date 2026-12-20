@@ -1,4 +1,4 @@
-# Backend Express.js với TypeORM
+# Smart Grocery Backend
 
 Dự án backend sử dụng Express.js, TypeORM, và kiến trúc module với Dependency Injection.
 
@@ -79,6 +79,18 @@ src/
 ```bash
 npm run dev
 ```
+
+Nhấn `Ctrl+C` trong terminal đang chạy để dừng nodemon. Trên Windows, nếu cổng
+vẫn báo đang sử dụng, kiểm tra PID và danh tính tiến trình trước khi dừng:
+
+```powershell
+Get-NetTCPConnection -LocalPort 4000 -State Listen | Select-Object LocalPort, OwningProcess
+Get-CimInstance Win32_Process -Filter "ProcessId = <PID>" | Select-Object ProcessId, ParentProcessId, Name, CommandLine
+Stop-Process -Id <PID>
+```
+
+Thay `4000` bằng cổng thực tế và `<PID>` bằng PID vừa kiểm tra; chỉ dừng tiến
+trình của bạn. Ngoài production, khởi động lại BE có thể tự đồng bộ schema.
 
 ### Production
 

@@ -11,7 +11,8 @@ import {
   LoginRequest,
   UserInfo,
   VerifyOtpRequest,
-  RegisterRequest
+  RegisterRequest,
+  LogoutRequest,
 } from "../interfaces/auth";
 import { useGlobalData } from "./useGlobalData";
 
@@ -61,8 +62,6 @@ export const useAuth = () => {
       onError,
     });
   };
-
-
 
   // ===== GET INFO =====
   const getInfoMutation = useMutation<ApiResponse, BaseFailurePayload>({

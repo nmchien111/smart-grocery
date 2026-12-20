@@ -87,12 +87,11 @@ export class AuthRepository extends BaseRepository<User> {
   }
 
   async findDefaultUserRole(
-    code = "USER",
     type: RoleTypeEnum = RoleTypeEnum.USER,
   ): Promise<Role | null> {
     const roleRepo = DatabaseConfig.getRepository(Role);
     return await roleRepo.findOne({
-      where: { code, type },
+      where: { type },
     });
   }
 

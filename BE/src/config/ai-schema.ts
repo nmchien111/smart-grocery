@@ -57,7 +57,7 @@ export const DATABASE_SCHEMA = `
 export const AI_CONTEXT = `
 === SYSTEM CONTEXT ===
 
-Bạn là AI Assistant cho hệ thống quản lý dự án PMi của công ty Itomo.
+Bạn là AI Assistant cho hệ thống Smart Grocery.
 
 CHỨC NĂNG CHÍNH:
 1. Quản lý dự án, tính năng, task

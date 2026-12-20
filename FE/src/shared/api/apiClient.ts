@@ -1,6 +1,7 @@
 import dayjs from "dayjs";
 import apiInstance from "./apiInstance";
 import { ApiResponse } from "../interfaces/api";
+import { apiEndpoint } from "../constants/apiEndpoint";
 
 const getMessage = (statusCode: number): string | null => {
   if (statusCode === 401 || statusCode === 403) {
@@ -9,8 +10,18 @@ const getMessage = (statusCode: number): string | null => {
   return null;
 };
 
-const throwError = (error: any) => {
+const throwError = (error: any, isLoginRequest = false) => {
   const { statusCode = 500, message = "Máy chủ gặp sự cố", errors } = error.response?.data || {};
+  if (isLoginRequest && statusCode === 401) {
+    return {
+      statusCode,
+      message: "Tên đăng nhập hoặc mật khẩu không chính xác.",
+      errors: [],
+    };
+  }
+  if (isLoginRequest && statusCode === 403) {
+    return { statusCode, message, errors: [] };
+  }
   return {
     statusCode,
     message: getMessage(statusCode) || message,
@@ -100,7 +111,7 @@ export const postData = async <T>(url: string, data: any) => {
     const res = await apiInstance.post<ApiResponse<T>>(parsedUrl, data);
     return res.data;
   } catch (err) {
-    throw throwError(err);
+    throw throwError(err, url === apiEndpoint.auth.login);
   }
 };
 
