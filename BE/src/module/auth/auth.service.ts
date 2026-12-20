@@ -59,7 +59,6 @@ export class AuthService extends BaseService<User> {
     }
 
     const userRole = await this.repository.findDefaultUserRole(
-      "USER",
       RoleTypeEnum.USER,
     );
     if (!userRole) {

@@ -17,7 +17,7 @@ export class EmailUtils {
   static async sendEmail(email: string, subject: string, htmlContent: string) {
     try {
       const info = await transporter.sendMail({
-        from: `"iTomo" <SYSTEM>`, // Tên người gửi và email
+        from: `"Smart Grocery" <SYSTEM>`, // Tên người gửi và email
         to: email,
         subject: subject,
         html: htmlContent,

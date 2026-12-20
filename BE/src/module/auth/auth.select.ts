@@ -25,7 +25,6 @@ export const AuthSelectFull: FindOptionsSelect<User> = {
   role: {
     id: true,
     name: true,
-    code: true,
     type: true,
     permissions: true,
   },

@@ -42,7 +42,6 @@ const loadActiveUser = async (userId: string): Promise<ActiveUserSnapshot> => {
       role: {
         id: true,
         name: true,
-        code: true,
         type: true,
         permissions: true,
       },
