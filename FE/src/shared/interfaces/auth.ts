@@ -11,7 +11,10 @@ export interface LoginRequest {
 
 // TODO: Đăng ký
 export interface RegisterRequest {
+  name: string;
+  username: string;
   email: string;
+  password: string;
 }
 
 // TODO: Quên mật khẩu

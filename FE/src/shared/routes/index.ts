@@ -8,6 +8,7 @@ import NotFoundPage from "../pages/Public/error/NotFound/NotFoundPage";
 
 // Public Routes
 const publicRoutes = [
+  { path: publicRoutesName.register, component: publicPage.RegisterPage },
   { path: publicRoutesName.login, component: publicPage.LoginPage },
   {
     path: publicRoutesName.forgotPassword,
@@ -89,6 +90,11 @@ const privateRoutes: {
   {
     path: privateRoutesName.categories.user,
     component: desktopPage.UserPage,
+  },
+  {
+    path: privateRoutesName.household,
+    component: desktopPage.HouseholdPage,
+    mobileComponent: mobilePage.household,
   },
   {
     path: privateRoutesName.categories.permission,

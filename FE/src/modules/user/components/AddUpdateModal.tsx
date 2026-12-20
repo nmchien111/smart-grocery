@@ -6,7 +6,6 @@ import {
   AttributeTypeEnum,
   FileCategoryEnum,
   FileEntityEnum,
-  RoleTypeEnum,
 } from "@/shared/constants/enum";
 import { AddUpdateModalProps } from "@/shared/interfaces/common";
 import { User } from "../user.model";
@@ -21,7 +20,6 @@ import { DatePickerCustom } from "@/shared/components/input";
 import useAppMessage from "@/shared/hooks/useAppMessage";
 import { AttributeManagerSelect } from "@/modules/attribute";
 import { RoleTreeSelect } from "@/modules/role";
-import StoreSelect from "@/modules/store/components/StoreSelect";
 import { CLASSNAME } from "@/shared/constants/ui";
 
 export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
@@ -35,7 +33,6 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
 }) => {
   const { message } = useAppMessage();
   const [form] = Form.useForm<User>();
-  const store = Form.useWatch("store", form);
   const canLogin = Form.useWatch("canLogin", form);
   const position = Form.useWatch("position", form);
   const role = Form.useWatch("role", form);
@@ -277,48 +274,6 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
               </Form.Item>
               <Form.Item name="role" hidden />
 
-              {role?.type === RoleTypeEnum.STORE && (
-                <>
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl flex items-start gap-3 dark:bg-amber-900/20 dark:border-amber-700">
-                    <div className="mt-0.5">
-                      {/* Icon cảnh báo (có thể dùng ExclamationTriangleIcon từ HeroIcons) */}
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                        className="w-5 h-5 text-amber-700"
-                      >
-                        <path
-                          fillRule="evenodd"
-                          d="M9.401 3.003c1.155-2 4.043-2 5.197 0l7.355 12.748c1.154 2-.29 4.5-2.599 4.5H4.645c-2.309 0-3.752-2.5-2.598-4.5L9.401 3.003ZM12 8.25a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V9a.75.75 0 0 1 .75-.75Zm0 8.25a.75.75 0 1 0 0-1.5.75.75 0 0 0 0 1.5Z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    </div>
-                    <p className="text-[13px] leading-relaxed text-amber-900 m-0 dark:text-amber-300">
-                      <span className="font-bold">Lưu ý:</span> Để thêm{" "}
-                      <span className="font-bold">Nhân viên có vai trò toàn hệ thống</span> có thể
-                      truy cập và quản lý tất cả cửa hàng.
-                    </p>
-                  </div>
-                  <Form.Item
-                    name="storeId"
-                    label={<Label title="Cửa hàng" required />}
-                    rules={[
-                      {
-                        required: true,
-                        message: "Vui lòng chọn cửa hàng",
-                      },
-                    ]}
-                  >
-                    <StoreSelect
-                      defaultData={store}
-                      onChangeData={(value) => form.setFieldValue("store", value)}
-                    />
-                  </Form.Item>
-                  <Form.Item name="store" hidden />
-                </>
-              )}
             </div>
           )}
         </div>

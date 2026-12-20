@@ -19,7 +19,7 @@ export const RoleTreeSelect: React.FC<SelectProps<Role, RoleQuery>> = ({
 }) => {
   const [expandedKeys, setExpandedKeys] = useState<string[]>([
     RoleTypeEnum.SYSTEM,
-    RoleTypeEnum.STORE,
+    RoleTypeEnum.USER,
   ]);
 
   const { list, loading, unlock } = useRemoteSelect<Role, RoleQuery>({
@@ -36,7 +36,7 @@ export const RoleTreeSelect: React.FC<SelectProps<Role, RoleQuery>> = ({
 
   const treeData = useMemo(() => {
     const systemRoles = list.filter((r) => r.type === RoleTypeEnum.SYSTEM);
-    const storeRoles = list.filter((r) => r.type === RoleTypeEnum.STORE);
+    const userRoles = list.filter((r) => r.type === RoleTypeEnum.USER);
 
     const renderGroupTitle = (label: string, key: string) => (
       <div
@@ -64,11 +64,11 @@ export const RoleTreeSelect: React.FC<SelectProps<Role, RoleQuery>> = ({
         })),
       },
       {
-        title: renderGroupTitle("Vai trò cửa hàng", "store"),
-        key: "store",
-        value: "store",
+        title: renderGroupTitle("Vai trò người dùng", "user"),
+        key: "user",
+        value: "user",
         selectable: false,
-        children: storeRoles.map((r) => ({
+        children: userRoles.map((r) => ({
           title: r.name,
           value: r.id,
           key: r.id,
