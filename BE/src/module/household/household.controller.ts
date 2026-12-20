@@ -13,4 +13,5 @@ export class HouseholdController extends BaseController<Household> {
     super();
     this.service = service;
   }
+
 }

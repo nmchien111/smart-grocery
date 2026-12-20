@@ -12,6 +12,11 @@ import { ShoppingListItem } from "./ShoppingListItem";
 import { Ingredient } from "./Ingredient";
 import { Unit } from "./Unit";
 import { FridgeItem } from "./FridgeItem";
+import { Recipe } from "./Recipe";
+import { RecipeIngredient } from "./RecipeIngredient";
+import { MealPlan } from "./MealPlan";
+import { MealPlanItem } from "./MealPlanItem";
+import { InventoryTransaction } from "./InventoryTransaction";
 
 export class ColumnNumericTransformer {
   to(value: number): number {
@@ -37,4 +42,9 @@ export const entities = [
   Ingredient,
   Unit,
   FridgeItem,
+  Recipe,
+  RecipeIngredient,
+  MealPlan,
+  MealPlanItem,
+  InventoryTransaction,
 ];

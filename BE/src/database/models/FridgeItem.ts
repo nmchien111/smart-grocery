@@ -3,6 +3,7 @@ import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
 import { Ingredient } from "./Ingredient";
 import { Unit } from "./Unit";
 import { ShoppingListItem } from "./ShoppingListItem";
+import { StorageLocationEnum } from "@/shared/constants/enum";
 
 @Entity("fridge_items")
 export class FridgeItem extends BaseEntity {
@@ -18,8 +19,8 @@ export class FridgeItem extends BaseEntity {
     @Column({ type: "timestamp", nullable: true, default: null })
     expiryDate: Date | null;
 
-    @Column({ type: "varchar", length: 100, nullable: true, default: null })
-    location: string | null;
+    @Column({ type: "enum", enum: StorageLocationEnum, nullable: false })
+    location: StorageLocationEnum;
 
     @Column(BaseNumericColumnOptions)
     price: number;
