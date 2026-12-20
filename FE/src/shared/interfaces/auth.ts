@@ -12,6 +12,9 @@ export interface LoginRequest {
 // TODO: Đăng ký
 export interface RegisterRequest {
   email: string;
+  name: string;
+  username: string;
+  password: string;
 }
 
 // TODO: Quên mật khẩu
@@ -58,7 +61,7 @@ export interface LogoutRequest {
 }
 
 // TODO: Dữ liệu cài đặt nhân sự
-export interface SettingData {}
+export interface SettingData { }
 
 // TODO: Thông tin nhân sự khi getInfo
 export interface UserInfo extends User {

@@ -8,6 +8,7 @@ import NotFoundPage from "../pages/Public/error/NotFound/NotFoundPage";
 
 // Public Routes
 const publicRoutes = [
+  { path: publicRoutesName.register, component: publicPage.RegisterPage },
   { path: publicRoutesName.login, component: publicPage.LoginPage },
   {
     path: publicRoutesName.forgotPassword,
@@ -46,54 +47,59 @@ const privateRoutes: {
   component: React.FC;
   mobileComponent?: React.FC;
 }[] = [
-  {
-    path: privateRoutesName.dashboard,
-    component: desktopPage.DashboardPage,
-  },
-  {
-    path: privateRoutesName.setting,
-    component: desktopPage.SettingPage,
-  },
+    {
+      path: privateRoutesName.dashboard,
+      component: desktopPage.DashboardPage,
+    },
+    {
+      path: privateRoutesName.setting,
+      component: desktopPage.SettingPage,
+    },
 
-  {
-    path: privateRoutesName.inventories.ingredient,
-    component: desktopPage.IngredientPage,
-  },
+    {
+      path: privateRoutesName.inventories.ingredient,
+      component: desktopPage.IngredientPage,
+    },
 
-  {
-    path: privateRoutesName.products.item,
-    component: desktopPage.ItemPage,
-  },
-  {
-    path: privateRoutesName.products.modifierGroup,
-    component: desktopPage.ModifierGroupPage,
-  },
+    {
+      path: privateRoutesName.products.item,
+      component: desktopPage.ItemPage,
+    },
+    {
+      path: privateRoutesName.products.modifierGroup,
+      component: desktopPage.ModifierGroupPage,
+    },
 
-  {
-    path: privateRoutesName.categories.store,
-    component: desktopPage.StorePage,
-  },
-  {
-    path: privateRoutesName.categories.area.page,
-    component: desktopPage.AreaPage,
-  },
-  {
-    path: privateRoutesName.categories.area.add,
-    component: desktopPage.AddUpdateAreaPage,
-  },
-  {
-    path: privateRoutesName.categories.area.update,
-    component: desktopPage.AddUpdateAreaPage,
-  },
+    {
+      path: privateRoutesName.categories.store,
+      component: desktopPage.StorePage,
+    },
+    {
+      path: privateRoutesName.categories.area.page,
+      component: desktopPage.AreaPage,
+    },
+    {
+      path: privateRoutesName.categories.area.add,
+      component: desktopPage.AddUpdateAreaPage,
+    },
+    {
+      path: privateRoutesName.categories.area.update,
+      component: desktopPage.AddUpdateAreaPage,
+    },
 
-  {
-    path: privateRoutesName.categories.user,
-    component: desktopPage.UserPage,
-  },
-  {
-    path: privateRoutesName.categories.permission,
-    component: desktopPage.RolePage,
-  },
-];
+    {
+      path: privateRoutesName.categories.user,
+      component: desktopPage.UserPage,
+    },
+    {
+      path: privateRoutesName.household,
+      component: desktopPage.HouseholdPage,
+      mobileComponent: mobilePage.household,
+    },
+    {
+      path: privateRoutesName.categories.permission,
+      component: desktopPage.RolePage,
+    },
+  ];
 
 export { publicRoutes, privateRoutes };

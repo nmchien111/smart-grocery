@@ -125,33 +125,33 @@ export const role: {
   title: string;
   modules: Module[];
 }[] = [
-  {
-    title: "Báo cáo",
-    modules: ["report", "fundReport"],
-  },
-  {
-    title: "Kinh doanh",
-    modules: ["order"],
-  },
+    {
+      title: "Báo cáo",
+      modules: ["report", "fundReport"],
+    },
+    {
+      title: "Kinh doanh",
+      modules: ["order"],
+    },
 
-  {
-    title: "Sản phẩm",
-    modules: ["item", "modifierGroup", "menu"],
-  },
+    {
+      title: "Sản phẩm",
+      modules: ["item", "modifierGroup", "menu"],
+    },
 
-  {
-    title: "Tài chính",
-    modules: ["fund", "fundAdjustment", "fundTransfer", "incomeExpense"],
-  },
-  {
-    title: "Xuất nhập tồn kho",
-    modules: ["ingredient", "purchase", "inventoryAdjustment", "storeTransfer", "inventoryReport"],
-  },
-  {
-    title: "Danh mục",
-    modules: ["customer", "category", "user"],
-  },
-];
+    {
+      title: "Tài chính",
+      modules: ["fund", "fundAdjustment", "fundTransfer", "incomeExpense"],
+    },
+    {
+      title: "Tu lanh",
+      modules: ["ingredient", "purchase", "inventoryAdjustment", "storeTransfer", "inventoryReport"],
+    },
+    {
+      title: "Danh mục",
+      modules: ["customer", "category", "user"],
+    },
+  ];
 
 /**
  * =========================

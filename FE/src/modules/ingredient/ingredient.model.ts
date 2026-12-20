@@ -19,25 +19,18 @@ export interface ExtraUnit extends Entity {
 }
 
 export interface Ingredient extends Entity {
-  code: string;
   name: string;
 
-  baseUnitId: string | null;
-  baseUnit: Attribute | null;
+  categoryId: string | null;
 
-  defaultCostPerBaseUnit: number;
+  defaultUnitId: string;
 
-  // minStock: number | null;
+  defaultShelfLifeDays: number | null;
+  storageTip: string | null;
 
-  isActive: boolean;
+  isVerified: boolean;
 
-  extraUnits: ExtraUnit[];
+  category?: Attribute | null;
 
-  initialStocks: {
-    storeId: string;
-    quantity: number;
-  }[];
-
-  stockQuantity: number;
-  stockValue: number;
+  // defaultUnit?: Unit;
 }

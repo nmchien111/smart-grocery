@@ -11,12 +11,27 @@ import {
   LoginRequest,
   UserInfo,
   VerifyOtpRequest,
+  RegisterRequest
 } from "../interfaces/auth";
 import { useGlobalData } from "./useGlobalData";
 
 export const useAuth = () => {
   const { handleSetInfo } = useGlobalData();
   const { notify, errors, onError } = useErrorState();
+
+  // ===== REGISTER =====
+  const registerMutation = useMutation<ApiResponse, BaseFailurePayload, RegisterRequest>({
+    mutationFn: (data) => postData(apiEndpoint.auth.register, data),
+  });
+  const register = (data: RegisterRequest, opts?: { onSuccess?: () => void }) => {
+    registerMutation.mutate(data, {
+      onSuccess: () => {
+        notify("success", "Đăng ký thành công");
+        opts?.onSuccess?.();
+      },
+      onError,
+    });
+  };
 
   // ===== LOGIN =====
   const loginMutation = useMutation<ApiResponse, BaseFailurePayload, LoginRequest>({
@@ -46,6 +61,8 @@ export const useAuth = () => {
       onError,
     });
   };
+
+
 
   // ===== GET INFO =====
   const getInfoMutation = useMutation<ApiResponse, BaseFailurePayload>({
@@ -178,6 +195,9 @@ export const useAuth = () => {
 
   return {
     errors,
+
+    register,
+    registerLoading: registerMutation.isPending,
 
     login,
     loginLoading: loginMutation.isPending,
