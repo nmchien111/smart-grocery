@@ -6,6 +6,8 @@ import { householdModule } from "@/module/household";
 import { permissionModule } from "@/module/permission";
 import { userModule } from "@/module/user";
 import { Container } from "inversify";
+import { ingredientModule } from "@/module/ingredient";
+import { shoppingListModule } from "@/module/shoppingList";
 
 //# ================== Container Setup ====================
 const container = new Container();
@@ -18,6 +20,8 @@ container.load(
   permissionModule,
   notificationModule,
   householdModule,
+  ingredientModule,
+  shoppingListModule
 );
 
 export { container };

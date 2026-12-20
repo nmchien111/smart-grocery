@@ -11,7 +11,7 @@ import {
 } from "@/shared/middleware/auth.middleware";
 import { getCode } from "@/shared/utils/code.utils";
 import { Router } from "express";
-
+import { INGREDIENT_TYPES, IngredientRouter } from "@/module/ingredient";
 const router = Router();
 const authRouter = container.get<AuthRouter>(AUTH_TYPES.AuthRouter);
 const userRouter = container.get<UserRouter>(USER_TYPES.UserRouter);
@@ -25,6 +25,7 @@ const fileRouter = container.get<FileRouter>(FILE_TYPES.FileRouter);
 const permissionRouter = container.get<PermissionRouter>(
   PERMISSION_TYPES.PermissionRouter,
 );
+const ingredientRouter = container.get<IngredientRouter>(INGREDIENT_TYPES.IngredientRouter);
 
 router.use("/auth", authRouter.getRouter());
 router.use(authenticate); // Apply authentication middleware to all routes below
@@ -35,6 +36,7 @@ router.use("/file", fileRouter.getRouter());
 router.use("/role", permissionRouter.getRouter());
 
 router.use("/household", householdRouter.getRouter());
+router.use("/ingredient", ingredientRouter.getRouter());
 router.use("/code", getCode);
 
 export default router;

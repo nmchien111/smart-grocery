@@ -28,6 +28,12 @@ export enum ActionTypeEnum {
   DAILY_WARNING = "DAILY_WARNING",
 }
 
+export enum HouseholdLeaveRequestStatusEnum {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
 export enum GenderEnum {
   MALE = "MALE",
   FEMALE = "FEMALE",

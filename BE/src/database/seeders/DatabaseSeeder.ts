@@ -3,6 +3,7 @@ import { AuthUtils } from "@/shared/utils/auth.utils";
 import { User } from "../models/User";
 import { AttributeTypeEnum } from "@/shared/constants/enum";
 import { Role } from "../models/Role";
+import { RoleTypeEnum } from "../models/Role";
 import {
   createEmptyPermissions,
   createFullPermissions,
@@ -45,6 +46,12 @@ export class DatabaseSeeder {
         },
         {
           name: "Nhân viên",
+          permissions: createEmptyPermissions(),
+        },
+        {
+          code: "USER",
+          name: "USER",
+          type: RoleTypeEnum.USER,
           permissions: createEmptyPermissions(),
         },
       ]);

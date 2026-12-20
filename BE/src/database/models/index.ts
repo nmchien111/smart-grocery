@@ -7,6 +7,11 @@ import { Notification } from "./Notification";
 import { Role } from "./Role";
 import { User } from "./User";
 import { UserNotification } from "./UserNotification";
+import { ShoppingList } from "./ShoppingList";
+import { ShoppingListItem } from "./ShoppingListItem";
+import { Ingredient } from "./Ingredient";
+import { Unit } from "./Unit";
+import { FridgeItem } from "./FridgeItem";
 
 export class ColumnNumericTransformer {
   to(value: number): number {
@@ -27,4 +32,9 @@ export const entities = [
   Household,
   HouseholdMember,
   HouseholdLeaveRequest,
+  ShoppingList,
+  ShoppingListItem,
+  Ingredient,
+  Unit,
+  FridgeItem,
 ];
