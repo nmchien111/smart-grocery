@@ -26,6 +26,10 @@ export const apiEndpoint = {
 
   household: {
     base: "/household",
+    current: "/household/current",
+    join: "/household/join",
+    inviteCode: (id: string) => `/household/${encodeURIComponent(id)}/invite-code`,
+    members: (id: string) => `/household/${encodeURIComponent(id)}/members`,
   },
 
   store: {
@@ -141,20 +145,6 @@ export const apiEndpoint = {
     base: "/purchase",
   },
 
-  // TODO: Khách hàng
-  customer: {
-    base: "/customer",
-    subType: "/customer/:partnerId/sub-type",
-    customerContact: "/customer/:partnerId/contact",
-  },
-
-  // TODO: Nhà cung cấp
-  supplier: {
-    base: "/supplier",
-    subType: "/supplier/:partnerId/sub-type",
-    supplierContact: "/supplier/:partnerId/contact",
-  },
-
   // TODO: Nhân sự
   user: {
     base: "/user",
@@ -170,14 +160,6 @@ export const apiEndpoint = {
   storeTransfer: {
     base: "/store-transfer",
     line: "/store-transfer/:transferId/line",
-  },
-
-  // TODO: Công nợ
-  debt: {
-    report: "/partner-debt/report",
-    transaction: "/partner-debt/transaction",
-    adjustment: "/partner-debt/adjustment",
-    offset: "/partner-debt/offset",
   },
 
   // TODO: Thuế VAT

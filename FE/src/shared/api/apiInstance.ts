@@ -11,6 +11,9 @@ const apiInstance = axios.create({
   },
 });
 
+export const isHouseholdRequest = (url?: string): boolean =>
+  url === apiEndpoint.household.base || !!url?.startsWith(`${apiEndpoint.household.base}/`);
+
 export async function attachDeviceId(config: any) {
   const deviceId = localStorage.getItem("deviceId") || "1";
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -49,7 +52,7 @@ apiInstance.interceptors.response.use(
     if (response && !isLoginRequest) {
       const { status = 500 } = response || {};
 
-      if ((status === 401 || status === 403) && !isSessionExpired) {
+      if ((status === 401 || (status === 403 && !isHouseholdRequest(error.config?.url))) && !isSessionExpired) {
         isSessionExpired = true;
 
         // Xóa thông tin đăng nhập

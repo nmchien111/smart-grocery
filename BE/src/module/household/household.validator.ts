@@ -22,7 +22,7 @@ export const UpdateHouseholdSchema = BaseUpdateSchema.extend({
 });
 
 export const JoinHouseholdByInviteSchema = z.object({
-  inviteCode: z.string().trim().min(4).max(32),
+  inviteCode: z.string().trim().toLowerCase().regex(/^[0-9a-f]{32}$/),
 });
 
 export const UpsertHouseholdMemberSchema = z.object({

@@ -6,6 +6,7 @@ export const PERMISSIONS = ["create", "read", "update", "delete"] as const;
 
 export const MODULES = [
   // Household & members
+  "report",
   "household",
   "dietaryProfile",
   "user",
@@ -17,7 +18,8 @@ export const MODULES = [
   "ingredient",
 
   // Fridge & inventory
-  "fridge",
+  "fridgeItem",
+  "inventoryReport",
   "inventoryTransaction",
   "report",
 

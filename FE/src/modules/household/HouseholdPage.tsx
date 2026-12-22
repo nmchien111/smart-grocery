@@ -1,34 +1,40 @@
 import React, { useState } from "react";
 import {
   Alert,
+  App,
   Button,
   Card,
-  Drawer,
   Empty,
   Form,
   Input,
   Modal,
   Pagination,
+  Popconfirm,
   Select,
   Skeleton,
   Tag,
   Typography,
 } from "antd";
 import { Icon } from "@iconify/react";
-import { useHouseholdStore } from "@/modules/household/household.store";
+import { useHouseholdStore, useHouseholdMembers } from "@/modules/household/household.store";
 import { RoleTypeEnum } from "@/shared/constants/enum";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import {
   CreateHouseholdRequest,
+  Household,
   HouseholdMemberRoleEnum,
   HouseholdStatusEnum,
+  InviteCodeResponse,
 } from "./household.model";
+import { AddUpdateHouseholdModal } from "./components/AddUpdateModal";
+import { HouseholdMembers } from "./components/HouseholdMembers";
 
-const isDesktop = () =>
-  typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
-
-const mapErrorMessage = (err: any): { title: string; description: string } => {
-  const status = err?.status ?? err?.response?.status;
+const mapErrorMessage = (err: unknown): { title: string; description: string } => {
+  const error =
+    typeof err === "object" && err !== null
+      ? (err as { statusCode?: number; message?: string })
+      : {};
+  const status = error.statusCode;
   if (status === 409) {
     return {
       title: "Bạn đã thuộc một gia đình",
@@ -40,12 +46,19 @@ const mapErrorMessage = (err: any): { title: string; description: string } => {
     return {
       title: "Không đủ quyền thực hiện",
       description:
+        error.message ||
         "Chỉ OWNER mới có quyền cập nhật thông tin gia đình hoặc thao tác bị giới hạn bởi hệ thống.",
+    };
+  }
+  if (status === 429) {
+    return {
+      title: "Quá nhiều lần thử",
+      description: error.message || "Vui lòng thử lại sau.",
     };
   }
   return {
     title: "Thao tác không thành công",
-    description: err?.message || "Đã xảy ra lỗi. Vui lòng thử lại.",
+    description: error.message || "Đã xảy ra lỗi. Vui lòng thử lại.",
   };
 };
 
@@ -55,62 +68,144 @@ export const HouseholdPage: React.FC = () => {
   const { info } = useGlobalData();
   const isAdmin = info?.username === "admin" || info?.role?.type === RoleTypeEnum.SYSTEM;
   const {
-    household,
+    household: selectedHousehold,
+    ownHousehold,
     households,
     pagination,
     loading,
+    ownError,
+    listLoading,
     isError,
     errors,
     creating,
     updating,
     createHouseholdAsync,
     updateHouseholdAsync,
+    createInviteAsync,
+    creatingInvite,
+    resetInvite,
+    revokeInviteAsync,
+    revokingInvite,
+    joinHouseholdAsync,
+    joiningHousehold,
+    resetJoin,
     refetch,
   } = useHouseholdStore(selectedId, page);
+  const { message } = App.useApp();
 
   const [formOpen, setFormOpen] = useState(false);
-  const [mode, setMode] = useState<"create" | "edit">("create");
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteData, setInviteData] = useState<InviteCodeResponse | null>(null);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [editingHousehold, setEditingHousehold] = useState<Household | null>(null);
   const [submitError, setSubmitError] = useState<{
     title: string;
     description: string;
   } | null>(null);
-  const [form] = Form.useForm<CreateHouseholdRequest>();
+  const [joinForm] = Form.useForm<{ inviteCode: string }>();
 
-  const isOwner = household?.currentMemberRole === HouseholdMemberRoleEnum.OWNER;
+  const household = isAdmin ? selectedHousehold : ownHousehold;
+
+  const memberCount = (household as (Household & { memberCount?: number }) | undefined)
+    ?.memberCount;
+
+  const isOwner =
+    !!household &&
+    household.id === ownHousehold?.id &&
+    ownHousehold.currentMemberRole === HouseholdMemberRoleEnum.OWNER;
+  const canManageOwnInvite =
+    ownHousehold?.currentMemberRole === HouseholdMemberRoleEnum.OWNER &&
+    ownHousehold.status === HouseholdStatusEnum.ACTIVE &&
+    ownHousehold.isActive;
   const canEdit = (isOwner || isAdmin) && household?.status === HouseholdStatusEnum.ACTIVE;
 
+  const closeJoin = () => {
+    if (joiningHousehold) return;
+    setJoinOpen(false);
+    setJoinError(null);
+    joinForm.resetFields();
+    resetJoin();
+  };
+
+  const handleJoin = async ({ inviteCode }: { inviteCode: string }) => {
+    setJoinError(null);
+    try {
+      await joinHouseholdAsync(inviteCode.trim().toLowerCase());
+      setJoinOpen(false);
+      joinForm.resetFields();
+      resetJoin();
+    } catch (error) {
+      setJoinError(mapErrorMessage(error).description);
+    }
+  };
+
+  const closeInvite = () => {
+    if (creatingInvite || revokingInvite) return;
+    setInviteOpen(false);
+    setInviteData(null);
+    setInviteError(null);
+    resetInvite();
+  };
+
+  const handleCreateInvite = async () => {
+    if (!ownHousehold || !canManageOwnInvite) return;
+    setInviteError(null);
+    try {
+      const response = await createInviteAsync(ownHousehold.id);
+      if (!response.data?.inviteCode || !response.data.inviteExpiresAt) {
+        throw new Error("Máy chủ không trả về mã mời hợp lệ");
+      }
+      setInviteData(response.data);
+      resetInvite();
+    } catch (error) {
+      setInviteError(mapErrorMessage(error).description);
+    }
+  };
+
+  const handleRevokeInvite = async () => {
+    if (!ownHousehold || !canManageOwnInvite) return;
+    setInviteError(null);
+    try {
+      await revokeInviteAsync(ownHousehold.id);
+      setInviteData(null);
+      resetInvite();
+      message.success("Đã thu hồi mã mời");
+    } catch (error) {
+      setInviteError(mapErrorMessage(error).description);
+    }
+  };
+
+  const handleCopyInvite = async () => {
+    if (!inviteData) return;
+    try {
+      await navigator.clipboard.writeText(inviteData.inviteCode);
+      message.success("Đã sao chép mã mời");
+    } catch {
+      message.error("Không thể sao chép. Vui lòng chọn và sao chép mã thủ công.");
+    }
+  };
+
   const openCreate = () => {
-    setMode("create");
+    setEditingHousehold(null);
     setSubmitError(null);
-    form.resetFields();
     setFormOpen(true);
   };
 
   const openEdit = () => {
     if (!household || !canEdit) return;
-    setMode("edit");
+    setEditingHousehold(household);
     setSubmitError(null);
-    form.setFieldsValue({
-      name: household.name,
-      code: household.code ?? undefined,
-      note: household.note ?? undefined,
-    });
     setFormOpen(true);
   };
 
-  const handleSubmit = async () => {
-    const values = await form.validateFields();
+  const handleSubmit = async (payload: CreateHouseholdRequest) => {
     setSubmitError(null);
 
-    const payload: CreateHouseholdRequest = {
-      name: values.name.trim(),
-      code: values.code?.trim() || null,
-      note: values.note?.trim() || null,
-    };
-
     try {
-      if (mode === "edit" && household?.id) {
-        await updateHouseholdAsync({ id: household.id, ...payload });
+      if (editingHousehold) {
+        await updateHouseholdAsync({ id: editingHousehold.id, ...payload });
       } else {
         await createHouseholdAsync(payload);
       }
@@ -119,39 +214,6 @@ export const HouseholdPage: React.FC = () => {
       setSubmitError(mapErrorMessage(err));
     }
   };
-
-  const formContent = (
-    <Form form={form} layout="vertical" className="space-y-1">
-      {submitError && (
-        <Alert
-          type="error"
-          showIcon
-          message={submitError.title}
-          description={submitError.description}
-          className="mb-4 rounded-xl"
-        />
-      )}
-      <Form.Item
-        name="name"
-        label="Tên gia đình"
-        rules={[{ required: true, message: "Vui lòng nhập tên gia đình" }]}
-      >
-        <Input
-          placeholder="VD: Nhà nội, Căn hộ 12B..."
-          maxLength={120}
-          className="h-11 rounded-xl"
-        />
-      </Form.Item>
-      <Form.Item name="code" label="Mã định danh (tùy chọn)">
-        <Input placeholder="VD: HH-01" maxLength={50} className="h-11 rounded-xl" />
-      </Form.Item>
-      <Form.Item name="note" label="Ghi chú">
-        <Input.TextArea rows={3} placeholder="Lưu ý chung của gia đình..." className="rounded-xl" />
-      </Form.Item>
-    </Form>
-  );
-
-  const desktopMode = isDesktop();
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 lg:pb-10">
@@ -192,7 +254,10 @@ export const HouseholdPage: React.FC = () => {
                 pageSize={20}
                 total={pagination?.totalRecords}
                 showSizeChanger={false}
-                onChange={(nextPage) => { setSelectedId(undefined); setPage(nextPage); }}
+                onChange={(nextPage) => {
+                  setSelectedId(undefined);
+                  setPage(nextPage);
+                }}
               />
             )}
           </div>
@@ -211,7 +276,7 @@ export const HouseholdPage: React.FC = () => {
             type="error"
             showIcon
             className="rounded-2xl"
-            description={errors[0]?.message || "Vui lòng kiểm tra kết nối và thử lại."}
+            description={mapErrorMessage(ownError).description || errors[0]?.message}
             action={
               <Button size="small" onClick={() => refetch()}>
                 Thử lại
@@ -221,7 +286,7 @@ export const HouseholdPage: React.FC = () => {
         )}
 
         {/* 1. Chưa có gia đình */}
-        {!loading && !isError && !household && (
+        {!loading && !isError && !ownHousehold && (
           <Card className="rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900 py-8">
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
@@ -236,106 +301,220 @@ export const HouseholdPage: React.FC = () => {
                 </div>
               }
             >
-              <Button
-                type="primary"
-                size="large"
-                icon={<Icon icon="solar:add-circle-linear" width={20} />}
-                onClick={openCreate}
-                className="rounded-xl h-11 px-6"
-              >
-                Tạo gia đình
-              </Button>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button
+                  type="primary"
+                  size="large"
+                  onClick={openCreate}
+                  className="rounded-xl h-11 px-6"
+                >
+                  Tạo gia đình
+                </Button>
+                <Button
+                  size="large"
+                  onClick={() => setJoinOpen(true)}
+                  className="rounded-xl h-11 px-6"
+                >
+                  Tham gia bằng mã mời
+                </Button>
+              </div>
             </Empty>
           </Card>
         )}
 
-        {/* 2. Đã có gia đình */}
-        {!loading && !isError && household && (
-          <Card className="rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900 lg:p-2">
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <Tag
-                    color={household.status === HouseholdStatusEnum.ACTIVE ? "green" : "default"}
-                  >
-                    {household.status === HouseholdStatusEnum.ACTIVE ? "Đang hoạt động" : "Lưu trữ"}
-                  </Tag>
-                  {isAdmin
-                    ? <Tag color="blue">Quản trị hệ thống</Tag>
-                    : <Tag color={isOwner ? "blue" : "default"}>{isOwner ? "OWNER" : "MEMBER"}</Tag>}
-                </div>
-
-                {!canEdit && (
-                  <span className="text-xs text-slate-500 dark:text-slate-400">Chế độ chỉ xem</span>
-                )}
+        {!loading && !isError && isAdmin && ownHousehold && (
+          <Card title="Gia đình của tôi" className="rounded-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="font-semibold">{ownHousehold.name}</div>
+                <Tag color={canManageOwnInvite ? "blue" : "default"}>
+                  {ownHousehold.currentMemberRole === HouseholdMemberRoleEnum.OWNER
+                    ? "OWNER"
+                    : "MEMBER"}
+                </Tag>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Tên gia đình</div>
-                  <div className="text-base font-semibold mt-0.5">{household.name}</div>
-                </div>
-
-                <div>
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Mã định danh</div>
-                  <div className="text-sm font-medium mt-0.5">
-                    {household.code || "Chưa thiết lập"}
-                  </div>
-                </div>
-
-                <div className="sm:col-span-2">
-                  <div className="text-xs text-slate-500 dark:text-slate-400">Ghi chú</div>
-                  <div className="text-sm text-slate-700 dark:text-slate-300 mt-0.5 whitespace-pre-line">
-                    {household.note || "Không có ghi chú"}
-                  </div>
-                </div>
-              </div>
+              {canManageOwnInvite && (
+                <Button onClick={() => setInviteOpen(true)}>Quản lý mã mời</Button>
+              )}
             </div>
           </Card>
         )}
+
+        {/* 2. Đã có gia đình */}
+        {!loading && !isError && (!isAdmin || !listLoading) && household && (
+          <>
+            <Card className="rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900 lg:p-2">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <Tag
+                      color={household.status === HouseholdStatusEnum.ACTIVE ? "green" : "default"}
+                    >
+                      {household.status === HouseholdStatusEnum.ACTIVE
+                        ? "Đang hoạt động"
+                        : "Lưu trữ"}
+                    </Tag>
+                    {isAdmin ? (
+                      <Tag color="blue">Quản trị hệ thống</Tag>
+                    ) : (
+                      <Tag color={isOwner ? "blue" : "default"}>{isOwner ? "OWNER" : "MEMBER"}</Tag>
+                    )}
+                  </div>
+
+                  {!canEdit && (
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      Chế độ chỉ xem
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Tên gia đình</div>
+                    <div className="text-base font-semibold mt-0.5">{household.name}</div>
+                  </div>
+
+                  <div>
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Mã định danh</div>
+                    <div className="text-sm font-medium mt-0.5">
+                      {household.code || "Chưa thiết lập"}
+                    </div>
+
+                    {!isAdmin && canManageOwnInvite && (
+                      <Button onClick={() => setInviteOpen(true)} className="mt-2">
+                        Quản lý mã mời
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <div className="text-xs text-slate-500 dark:text-slate-400">Ghi chú</div>
+                    <div className="text-sm text-slate-700 dark:text-slate-300 mt-0.5 whitespace-pre-line">
+                      {household.note || "Không có ghi chú"}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+
+            {info?.id && (
+              <HouseholdMembers
+                key={`${household.id}:${info.id}`}
+                householdId={household.id}
+                userId={info.id}
+              />
+            )}
+          </>
+        )}
       </div>
 
-      {/* Form: Drawer trên mobile, Modal trên desktop */}
-      {desktopMode ? (
-        <Modal
-          title={mode === "edit" ? "Chỉnh sửa gia đình" : "Tạo gia đình"}
-          open={formOpen}
-          onCancel={() => setFormOpen(false)}
-          onOk={handleSubmit}
-          okText={mode === "edit" ? "Lưu thay đổi" : "Tạo gia đình"}
-          cancelText="Hủy"
-          confirmLoading={creating || updating}
-          destroyOnClose
-        >
-          {formContent}
-        </Modal>
-      ) : (
-        <Drawer
-          title={mode === "edit" ? "Chỉnh sửa gia đình" : "Tạo gia đình"}
-          placement="bottom"
-          height="auto"
-          open={formOpen}
-          onClose={() => setFormOpen(false)}
-          destroyOnClose
-          footer={
-            <div className="flex justify-end gap-2">
-              <Button onClick={() => setFormOpen(false)} className="rounded-xl">
-                Hủy
-              </Button>
-              <Button
-                type="primary"
-                loading={creating || updating}
-                onClick={handleSubmit}
-                className="rounded-xl"
-              >
-                {mode === "edit" ? "Lưu thay đổi" : "Tạo gia đình"}
-              </Button>
+      <Modal
+        title="Tham gia gia đình"
+        open={joinOpen}
+        onCancel={closeJoin}
+        footer={null}
+        closable={!joiningHousehold}
+        maskClosable={!joiningHousehold}
+        keyboard={!joiningHousehold}
+        destroyOnClose
+      >
+        <p className="mb-4 text-slate-500">
+          Mỗi tài khoản chỉ được tham gia một gia đình tại một thời điểm.
+        </p>
+        {joinError && <Alert type="error" showIcon message={joinError} className="mb-4" />}
+        <Form form={joinForm} layout="vertical" onFinish={handleJoin}>
+          <Form.Item
+            name="inviteCode"
+            label="Mã mời"
+            rules={[
+              { required: true, message: "Vui lòng nhập mã mời" },
+              { pattern: /^\s*[0-9a-fA-F]{32}\s*$/, message: "Mã mời phải gồm 32 ký tự hex" },
+            ]}
+          >
+            <Input autoComplete="off" maxLength={64} placeholder="Nhập mã mời" />
+          </Form.Item>
+          <div className="flex justify-end gap-2">
+            <Button onClick={closeJoin} disabled={joiningHousehold}>
+              Hủy
+            </Button>
+            <Button type="primary" htmlType="submit" loading={joiningHousehold}>
+              Tham gia
+            </Button>
+          </div>
+        </Form>
+      </Modal>
+
+      <Modal
+        title="Quản lý mã mời"
+        open={inviteOpen}
+        onCancel={closeInvite}
+        footer={
+          <Button onClick={closeInvite} disabled={creatingInvite || revokingInvite}>
+            Đóng
+          </Button>
+        }
+        closable={!creatingInvite && !revokingInvite}
+        maskClosable={!creatingInvite && !revokingInvite}
+        keyboard={!creatingInvite && !revokingInvite}
+        destroyOnClose
+      >
+        <p className="mb-4 text-slate-500">
+          Mã có hiệu lực 24 giờ và có thể dùng nhiều lần. Mã mới sẽ thay thế mã cũ.
+        </p>
+        {inviteError && <Alert type="error" showIcon message={inviteError} className="mb-4" />}
+        {inviteData && (
+          <div className="mb-4 space-y-2">
+            <label htmlFor="household-invite-code" className="font-medium">
+              Mã mời
+            </label>
+            <Input id="household-invite-code" value={inviteData.inviteCode} readOnly />
+            <div className="text-sm text-slate-500">
+              Hết hạn: {new Date(inviteData.inviteExpiresAt).toLocaleString("vi-VN")}
             </div>
-          }
-        >
-          {formContent}
-        </Drawer>
-      )}
+            <Button onClick={handleCopyInvite}>Sao chép</Button>
+          </div>
+        )}
+        {!inviteData && (
+          <p className="mb-4 text-sm">Mã chỉ hiển thị sau khi tạo. Nếu đã đóng, hãy tạo mã mới.</p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Popconfirm
+            title="Tạo mã mới sẽ vô hiệu hóa mã cũ. Tiếp tục?"
+            onConfirm={handleCreateInvite}
+            okText="Tạo mã"
+            cancelText="Hủy"
+            disabled={creatingInvite || revokingInvite}
+          >
+            <Button type="primary" loading={creatingInvite} disabled={revokingInvite}>
+              Tạo mã mới
+            </Button>
+          </Popconfirm>
+          <Popconfirm
+            title="Thu hồi mã mời hiện tại?"
+            onConfirm={handleRevokeInvite}
+            okText="Thu hồi"
+            cancelText="Hủy"
+            disabled={creatingInvite || revokingInvite}
+          >
+            <Button danger loading={revokingInvite} disabled={creatingInvite}>
+              Thu hồi mã
+            </Button>
+          </Popconfirm>
+        </div>
+      </Modal>
+
+      <AddUpdateHouseholdModal
+        open={formOpen}
+        editData={editingHousehold}
+        loading={creating || updating}
+        error={submitError}
+        onSubmit={handleSubmit}
+        onClose={() => {
+          if (creating || updating) return;
+          setFormOpen(false);
+          setSubmitError(null);
+        }}
+      />
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import apiInstance from "./apiInstance";
+import apiInstance, { isHouseholdRequest } from "./apiInstance";
 import { ApiResponse } from "../interfaces/api";
 import { apiEndpoint } from "../constants/apiEndpoint";
 
@@ -10,7 +10,7 @@ const getMessage = (statusCode: number): string | null => {
   return null;
 };
 
-const throwError = (error: any, isLoginRequest = false) => {
+const throwError = (error: any, isLoginRequest = false, householdRequest = false) => {
   const { statusCode = 500, message = "Máy chủ gặp sự cố", errors } = error.response?.data || {};
   if (isLoginRequest && statusCode === 401) {
     return {
@@ -19,13 +19,13 @@ const throwError = (error: any, isLoginRequest = false) => {
       errors: [],
     };
   }
-  if (isLoginRequest && statusCode === 403) {
+  if ((isLoginRequest || householdRequest) && statusCode === 403) {
     return { statusCode, message, errors: [] };
   }
   return {
     statusCode,
     message: getMessage(statusCode) || message,
-    errors: statusCode === 401 || statusCode === 403 ? [] : errors,
+    errors: statusCode === 401 || statusCode === 403 || !Array.isArray(errors) ? [] : errors,
   };
 };
 
@@ -92,7 +92,7 @@ export const getData = async <T>(url: string, params?: any) => {
     const res = await apiInstance.get<ApiResponse<T>>(parsedUrl, { params });
     return res.data;
   } catch (err) {
-    throw throwError(err);
+    throw throwError(err, false, isHouseholdRequest(url));
   }
 };
 
@@ -111,7 +111,7 @@ export const postData = async <T>(url: string, data: any) => {
     const res = await apiInstance.post<ApiResponse<T>>(parsedUrl, data);
     return res.data;
   } catch (err) {
-    throw throwError(err, url === apiEndpoint.auth.login);
+    throw throwError(err, url === apiEndpoint.auth.login, isHouseholdRequest(url));
   }
 };
 
@@ -129,7 +129,7 @@ export const putData = async <T>(url: string, data: any) => {
     const res = await apiInstance.put<ApiResponse<T>>(parsedUrl, data);
     return res.data;
   } catch (err) {
-    throw throwError(err);
+    throw throwError(err, false, isHouseholdRequest(url));
   }
 };
 
@@ -148,8 +148,7 @@ export const deleteData = async <T>(url: string, params?: any): Promise<ApiRespo
 
     return response.data;
   } catch (error: any) {
-    console.log("error", error);
-    throw throwError(error);
+    throw throwError(error, false, isHouseholdRequest(url));
   }
 };
 

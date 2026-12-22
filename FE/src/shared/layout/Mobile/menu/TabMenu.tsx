@@ -99,7 +99,7 @@ const MobileTabMenu: React.FC = () => {
               } cursor-pointer`}
             >
               <Icon icon="bx:category" height="25" />
-              <span className="h-[16px] leading-none">Khác</span>
+              <span className="h-[16px] leading-none"></span>
             </button>
           </Dropdown>
         )}

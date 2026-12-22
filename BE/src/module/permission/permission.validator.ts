@@ -17,11 +17,13 @@ const PermissionMapSchema = z.partialRecord(
 export const CreatePermissionSchema = BaseCreateSchema.extend({
   name: z.string().trim().min(1, "role.name.required").max(255),
   permissions: PermissionMapSchema.optional().default({}),
+  type: z.enum(["system", "user"]).default("system"),
 });
 
 export const UpdatePermissionSchema = BaseUpdateSchema.extend({
   name: z.string().trim().min(1, "role.name.required").max(255).optional(),
   permissions: PermissionMapSchema.optional(),
+  type: z.enum(["system", "user"]).optional(),
 });
 
 export const PermissionQuerySchema = BaseQuerySchema;

@@ -13,17 +13,16 @@ export const UserSelectBasic: FindOptionsSelect<User> = {
   isActive: true,
   canLogin: true,
   address: true,
-  positionId: true,
+  weight: true,
+  height: true,
   roleId: true,
 };
 
 export const UserSelectFull: FindOptionsSelect<User> = {
   ...UserSelectBasic,
-  position: true,
   role: true,
 };
 
 export const UserRelations: FindOptionsRelations<User> = {
   role: true,
-  position: true,
 };

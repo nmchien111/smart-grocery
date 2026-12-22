@@ -137,9 +137,10 @@ Codebase đã có nền tảng đáng kể cho việc phát triển hệ thống
 API household yêu cầu đăng nhập; mỗi user chỉ có tối đa một membership chưa rời
 và chưa bị xóa. Tạo hộ và membership OWNER chạy trong cùng transaction. USER chỉ
 xem hộ mình tham gia và OWNER được cập nhật; SYSTEM và admin tổng được xem các hộ
-và cập nhật hộ đang hoạt động. API xóa tạm khóa (503). Schema đã chuẩn bị yêu cầu
-rời và OWNER cuối, nhưng chưa có luồng mời/tham gia, duyệt rời, chuyển OWNER,
-lưu trữ hay khôi phục.
+và cập nhật hộ đang hoạt động. OWNER có thể tạo hoặc thu hồi mã mời; user đăng
+nhập có thể dùng mã còn hạn để tham gia với vai trò MEMBER. API xóa tạm khóa
+(503). Schema đã chuẩn bị yêu cầu rời và OWNER cuối, nhưng chưa có luồng duyệt
+rời, chuyển OWNER, lưu trữ hay khôi phục. FE có giao diện mời và tham gia bằng mã.
 
 Role hệ thống gồm `SYSTEM` và `USER`; `OWNER`/`MEMBER` thuộc membership gia đình,
 không phải role hệ thống. Tài khoản `admin` không cần role và có quyền quản trị;
@@ -151,8 +152,9 @@ Script `db:bootstrap` chỉ tạo role `USER`, `SYSTEM` và tài khoản `admin`
 chưa tồn tại; không xóa hoặc sửa tài khoản/role hiện có. Script dùng transaction,
 không tự đồng bộ schema, và dừng nếu có user nhưng thiếu admin hoặc role có type
 không đúng. Cần tạo schema tương thích trước, cấu hình rõ kết nối database và
-xem lại quyền nếu role `USER` đã tồn tại. Không chạy seeder cũ để khởi tạo vì
-seeder đó xóa user.
+xem lại quyền nếu role `USER` đã tồn tại. `db:seed` hiện chỉ bảo đảm role
+`SYSTEM`/`USER` và không xóa tài khoản; phiên bản seeder trước đó đã xóa user
+và không nên được dùng để khởi tạo dữ liệu.
 
 Trong PowerShell tại `BE`, nhập mật khẩu admin ít nhất 12 ký tự, tối đa 72 byte
 UTF-8; không lưu mật khẩu vào source hoặc lịch sử lệnh:
@@ -173,7 +175,8 @@ Script chỉ chạy khi được gọi riêng, không tự chạy lúc khởi đ
 nó không đổi mật khẩu admin hiện có.
 
 Nếu register báo thiếu role mặc định `USER`, kiểm tra database mà BE đang kết
-nối: cần role chưa bị soft-delete với `code = USER` và `type = user`. Bootstrap
+nối: cần role chưa bị soft-delete với `type = user`. Không cần hoặc không dùng
+`code` để phân biệt role. Bootstrap
 có thể tạo role còn thiếu khi dữ liệu hiện có đáp ứng các điều kiện trên; nếu
 script từ chối, cần đối soát dữ liệu thay vì reset database.
 
@@ -217,6 +220,10 @@ mobile riêng, các route không có trang mobile riêng dùng lại trang deskt
 | Xác thực | `POST /v1/auth/register`, `POST /v1/auth/login` | Public; đăng ký gán role `USER` phía server. |
 | Tài khoản hiện tại | `/v1/auth/me`, `/v1/auth/logout`, `/v1/auth/change-password`, `/v1/auth/notifications` | Cần xác thực; xem router để biết method. |
 | Hộ gia đình | `GET`/`POST /v1/household`, `GET`/`PUT /v1/household/:id` | Cần xác thực; phạm vi và quyền theo membership hoặc admin hệ thống. |
+| Hộ hiện tại | `GET /v1/household/current` | Trả hộ và vai trò của người đăng nhập, hoặc `data: null` khi chưa tham gia hộ. |
+| Thành viên | `GET /v1/household/:id/members` | Thành viên đang tham gia hoặc admin hệ thống được xem tên, vai trò và ngày tham gia; không trả thông tin sức khỏe hoặc liên hệ. |
+| Mã mời | `POST`/`DELETE /v1/household/:id/invite-code` | Chỉ OWNER của hộ đang hoạt động; tạo mã mới thay mã cũ. |
+| Tham gia | `POST /v1/household/join` | Gửi `{ "inviteCode": "..." }`; user chưa có membership được thêm làm MEMBER. |
 | Hộ gia đình | `DELETE /v1/household/:id` | Tạm khóa, trả 503. |
 | Quản trị và tiện ích | `/v1/user`, `/v1/role`, `/v1/attribute`, `/v1/file`, `/v1/code` | Cần xác thực; quyền tùy thao tác. |
 
@@ -224,6 +231,13 @@ Thông báo người dùng có route dưới `/v1/auth/notifications`; module no
 được đăng ký trong container nhưng không có router `/v1/notification` riêng tại
 `v1.route.ts`. Các endpoint nghiệp vụ khác trong phần đề xuất chưa được khẳng định
 là đã triển khai.
+
+Mã mời có 32 ký tự hex, hiệu lực 24 giờ và có thể dùng nhiều lần đến khi hết hạn
+hoặc bị thu hồi. Response tạo mã có `inviteCode` và `inviteExpiresAt`; không
+chia sẻ mã qua log hoặc API household thông thường. Endpoint tham gia giới hạn
+10 yêu cầu mỗi tài khoản trong 15 phút, tính cả yêu cầu sai định dạng. Bộ đếm
+hiện lưu trong bộ nhớ của từng tiến trình và mất khi khởi động lại; triển khai
+nhiều tiến trình cần rate limiter dùng kho lưu trữ chung.
 
 ### Entity và enum hiện có
 
@@ -309,7 +323,7 @@ không coi việc kế thừa soft delete là cho phép sửa hoặc xóa giao d
 | Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
 | :--- | :--- | :--- | :--- |
 | **`users`** | Lưu thông tin tài khoản người dùng trên hệ thống. | `code`, `username`, `password`, `name`, `email`, `phone`, `dob`, `gender`, `isActive`, `canLogin`, `roleId`, `positionId`. | N-1 tới `roles`, `attributes` (chức vụ); 1-N tới `user_notifications`, `household_members`. |
-| **`roles`** | Định nghĩa vai trò hệ thống và quyền hạn theo module. | `name`, `permissions` (`JSONB` lưu dạng `{ module: ["create", "read", "update", "delete"] }`). | 1-N tới `users`. |
+| **`roles`** | Định nghĩa vai trò hệ thống và quyền hạn theo module. | `name`, `type` (`SYSTEM`/`USER`), `permissions` (`JSONB` lưu dạng `{ module: ["create", "read", "update", "delete"] }`). | 1-N tới `users`. |
 | **`households`** | Đại diện cho một nhóm hộ gia đình dùng chung tủ lạnh, danh sách mua sắm và kế hoạch bữa ăn. | `code`, `name`, `inviteCode` (`UNIQUE`), `inviteExpiresAt`, `status` (`ACTIVE`/`ARCHIVED`), `createdById`, `lastOwnerId`. | N-1 tới `users` (người tạo và OWNER cuối); 1-N tới `household_members`. |
 | **`household_members`** | Bảng nối quản lý thành viên và quyền trong từng hộ gia đình. | `householdId`, `userId`, `role` (`OWNER`/`MEMBER`), `joinedAt`, `leftAt`. Mỗi user tối đa một membership với `leftAt` và `deletedAt` đều NULL. | N-1 tới `households`, `users`. |
 | **`household_leave_requests`** | Chuẩn bị lưu yêu cầu rời hộ; nghiệp vụ duyệt chưa triển khai. | `memberId`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `decidedById`, `decidedAt`. Mỗi membership tối đa một yêu cầu PENDING chưa xóa. | N-1 tới `household_members`, `users`. |
@@ -785,8 +799,8 @@ npm run db:migrate:revert
 npm run db:bootstrap
 ```
 
-Không chạy `db:seed` để khởi tạo thông thường: seeder hiện tại xóa user trước
-khi tạo mẫu. Các lệnh `db:sync`, `db:reset`, `db:drop`, `db:recreate` và
+`db:seed` hiện chỉ bảo đảm role `SYSTEM`/`USER` và không xóa tài khoản; dùng
+`db:bootstrap` khi cần khởi tạo tài khoản admin. Các lệnh `db:sync`, `db:reset`, `db:drop`, `db:recreate` và
 migration có thể thay đổi hoặc xóa dữ liệu; chỉ chạy sau khi xác nhận database
 an toàn, sao lưu và kiểm tra tác động.
 
