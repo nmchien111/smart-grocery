@@ -31,7 +31,10 @@ export const CreateUserSchema = BaseCreateSchema.extend({
     normalizeEmailInput,
     z.string().email().max(255).optional(),
   ),
-  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
+  phone: z.preprocess(
+    normalizePhoneInput,
+    z.string().max(32).nullable().optional(),
+  ),
   gender: z.enum(GenderEnum).optional(),
   dob: DateTransform.optional(),
   roleId: z.uuid().optional(),
@@ -81,7 +84,10 @@ export const UpdateUserSchema = BaseUpdateSchema.extend({
     normalizeEmailInput,
     z.string().email().max(255).optional(),
   ),
-  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
+  phone: z.preprocess(
+    normalizePhoneInput,
+    z.string().max(32).nullable().optional(),
+  ),
   gender: z.enum(GenderEnum).optional(),
   dob: DateTransform.optional(),
   roleId: z.uuid().nullable().optional(),

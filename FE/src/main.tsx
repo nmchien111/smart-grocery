@@ -5,6 +5,7 @@ import "./animista.css";
 import { Provider } from "react-redux";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import store from "@/shared/stores/index.ts";
+import { LanguageProvider } from "@/shared/contexts/LanguageContext";
 
 const queryClient = new QueryClient();
 
@@ -20,7 +21,9 @@ if (loader) {
 createRoot(document.getElementById("root")!).render(
   <Provider store={store}>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <LanguageProvider>
+        <App />
+      </LanguageProvider>
     </QueryClientProvider>
   </Provider>,
 );

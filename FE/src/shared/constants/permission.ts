@@ -17,6 +17,7 @@ export const MODULES = [
   "menu", // Thực đơn
 
   "ingredient",
+  "fridgeItem",
   "purchase",
   "inventoryAdjustment",
   "storeTransfer",
@@ -80,6 +81,7 @@ export const moduleMap: Record<Module, string> = {
 
   // Inventory
   ingredient: "Nguyên liệu",
+  fridgeItem: "Nguyên liệu đông lạnh",
   purchase: "Phiếu nhập hàng",
   inventoryAdjustment: "Điều chỉnh tồn kho",
   storeTransfer: "Chuyển kho",
@@ -104,6 +106,32 @@ export const moduleMap: Record<Module, string> = {
   category: "Danh mục",
 };
 
+export const moduleMapEn: Record<Module, string> = {
+  report: "Overview Report",
+  fundReport: "Fund Balance Report",
+  order: "Orders",
+  item: "Products",
+  modifierGroup: "Modifier Groups",
+  menu: "Menus",
+  ingredient: "Ingredients",
+  fridgeItem: "Fridge Inventory",
+  purchase: "Purchase Orders",
+  inventoryAdjustment: "Inventory Adjustments",
+  storeTransfer: "Stock Transfers",
+  inventoryReport: "Inventory Report",
+  fund: "Funds",
+  fundAdjustment: "Fund Adjustments",
+  fundTransfer: "Fund Transfers",
+  incomeExpense: "Income & Expenses",
+  area: "Areas",
+  store: "Stores",
+  household: "Households",
+  user: "Users",
+  role: "Roles & Permissions",
+  customer: "Customers",
+  category: "Categories",
+};
+
 /**
  * =========================
  * PERMISSION LABEL MAP
@@ -116,6 +144,13 @@ export const permissionMap: Record<Permission, string> = {
   delete: "Xoá",
 };
 
+export const permissionMapEn: Record<Permission, string> = {
+  read: "View",
+  create: "Create",
+  update: "Edit",
+  delete: "Delete",
+};
+
 /**
  * =========================
  * UI GROUPING
@@ -123,32 +158,39 @@ export const permissionMap: Record<Permission, string> = {
  */
 export const role: {
   title: string;
+  titleEn: string;
   modules: Module[];
 }[] = [
     {
       title: "Báo cáo",
+      titleEn: "Reports",
       modules: ["report", "fundReport"],
     },
     {
       title: "Kinh doanh",
+      titleEn: "Business",
       modules: ["order"],
     },
 
     {
       title: "Sản phẩm",
+      titleEn: "Products",
       modules: ["item", "modifierGroup", "menu"],
     },
 
     {
       title: "Tài chính",
+      titleEn: "Finance",
       modules: ["fund", "fundAdjustment", "fundTransfer", "incomeExpense"],
     },
     {
-      title: "Tu lanh",
+      title: "Tủ lạnh",
+      titleEn: "Refrigerator",
       modules: ["ingredient", "purchase", "inventoryAdjustment", "storeTransfer", "inventoryReport"],
     },
     {
       title: "Danh mục",
+      titleEn: "Categories",
       modules: ["customer", "category", "user"],
     },
   ];

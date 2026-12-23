@@ -82,6 +82,10 @@ export const roleTypeMap: Record<RoleTypeEnum, string> = {
   [RoleTypeEnum.SYSTEM]: "Hệ thống",
   [RoleTypeEnum.USER]: "Người dùng",
 };
+export const roleTypeMapEn: Record<RoleTypeEnum, string> = {
+  [RoleTypeEnum.SYSTEM]: "System",
+  [RoleTypeEnum.USER]: "Users",
+};
 
 export const attributeTypeMap: Record<AttributeTypeEnum, string> = {
   [AttributeTypeEnum.SERVICE]: "Loại dịch vụ",

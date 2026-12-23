@@ -2,12 +2,12 @@ import { DatabaseConfig } from "@/config/database";
 import { AuthUtils } from "@/shared/utils/auth.utils";
 import { User } from "../models/User";
 import { AttributeTypeEnum } from "@/shared/constants/enum";
-import { Role } from "../models/Role";
-import { RoleTypeEnum } from "../models/Role";
 import {
-  createEmptyPermissions,
-  createFullPermissions,
-} from "@/shared/middleware/permission.middleware";
+  PermissionStructure,
+  Role,
+  RoleTypeEnum,
+} from "../models/Role";
+import { createFullPermissions } from "@/shared/middleware/permission.middleware";
 
 export class DatabaseSeeder {
   static async run(): Promise<void> {
@@ -39,22 +39,33 @@ export class DatabaseSeeder {
       console.log("   📧 Username: admin");
       console.log("   🔑 Password: 123456");
 
-      await roleRepo.save([
-        {
-          name: "Quản trị viên hệ thống",
-          permissions: createFullPermissions(),
-        },
-        {
-          name: "Nhân viên",
-          permissions: createEmptyPermissions(),
-        },
-        {
-          code: "USER",
-          name: "USER",
-          type: RoleTypeEnum.USER,
-          permissions: createEmptyPermissions(),
-        },
-      ]);
+      const defaultRoles: Array<{
+        name: string;
+        type: RoleTypeEnum;
+        permissions: PermissionStructure;
+      }> = [
+          {
+            name: "Quản trị viên hệ thống",
+            type: RoleTypeEnum.SYSTEM,
+            permissions: createFullPermissions(),
+          },
+          {
+            name: "Người dùng",
+            type: RoleTypeEnum.USER,
+            permissions: {
+              household: ["create", "read", "update"],
+            },
+          },
+        ];
+
+      for (const role of defaultRoles) {
+        const existing = await roleRepo.findOne({
+          where: { type: role.type },
+        });
+        if (!existing) {
+          await roleRepo.save(roleRepo.create(role));
+        }
+      }
     } catch (error) {
       console.error("❌ Database seeding failed:", error);
       throw error;

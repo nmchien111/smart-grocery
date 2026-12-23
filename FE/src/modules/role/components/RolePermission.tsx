@@ -1,10 +1,11 @@
 import { Form, Typography } from "antd";
-import { useEffect } from "react";
+import { useCallback, useEffect } from "react";
 import { ArrowPathIcon } from "@heroicons/react/24/outline";
 import { Role } from "../role.model";
 import { role } from "@/shared/constants/permission";
 import SubmitButton from "@/shared/components/button/SubmitButton";
 import PermissionSelect from "@/shared/components/uncontrolled_selects/PermissionSelect";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 
 const { Title } = Typography;
 
@@ -22,15 +23,18 @@ export const RolePermission: React.FC<RolePermissionProps> = ({
   onToggleDrawer,
 }) => {
   const [form] = Form.useForm();
-  useEffect(() => {
-    handleReset();
-  }, [selectedRow]);
+  const { language } = useLanguage();
+  const tr = (vi: string, en: string) => (language === "en" ? en : vi);
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     form.resetFields();
     if (!selectedRow) return;
     form.setFieldsValue(selectedRow.permissions || {});
-  };
+  }, [form, selectedRow]);
+
+  useEffect(() => {
+    handleReset();
+  }, [handleReset]);
 
   const handleFinish = async (values: any) => {
     if (!selectedRow) return;
@@ -80,9 +84,16 @@ export const RolePermission: React.FC<RolePermissionProps> = ({
           }}
           className="hidden xl:flex truncate dark:!text-gray-100"
         >
-          Quyền truy cập hệ thống
+          {tr("Quyền truy cập hệ thống", "System Access Permissions")}
         </Title>
-        {onUpdateRolePermission ? <SubmitButton loading={loading} onCancel={handleReset} /> : <></>}
+        {onUpdateRolePermission ? (
+          <SubmitButton
+            loading={loading}
+            onCancel={handleReset}
+            cancelText={tr("Hủy", "Cancel")}
+            submitText={tr("Lưu", "Save")}
+          />
+        ) : null}
       </div>
       <div
         className="overflow-x-hidden overflow-y-auto px-6 mt-3"
@@ -97,7 +108,7 @@ export const RolePermission: React.FC<RolePermissionProps> = ({
               className="flex flex-col p-4 border border-gray-200 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900/60"
             >
               <span className="text-[14px] font-medium mb-4 text-slate-800 dark:text-gray-100">
-                {group.title}
+                {tr(group.title, group.titleEn)}
               </span>
               <div className="space-y-4 px-3">
                 {group.modules.map((module) => {

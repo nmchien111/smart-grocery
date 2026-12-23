@@ -4,8 +4,9 @@ import { CheckIcon, XMarkIcon, LockClosedIcon, ChevronDownIcon } from "@heroicon
 import { PlusOutlined } from "@ant-design/icons";
 import "./index.css";
 import { Role } from "../role.model";
-import { RoleTypeEnum, roleTypeMap } from "@/shared/constants/enum";
+import { RoleTypeEnum, roleTypeMap, roleTypeMapEn } from "@/shared/constants/enum";
 import ActionButtons from "@/shared/components/button/ActionButtons";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 
 const { Title, Text } = Typography;
 const { Panel } = Collapse;
@@ -48,6 +49,23 @@ export const RoleList: React.FC<RoleListProps> = ({
   const [editData, setEditData] = useState<Role | null>(null);
   const [addingType, setAddingType] = useState<string | null>(null);
   const { modal } = App.useApp();
+  const { language } = useLanguage();
+  const tr = (vi: string, en: string) => (language === "en" ? en : vi);
+
+  const getRoleName = (name: string) => {
+    if (language !== "en") return name;
+
+    const knownRoleNames: Record<string, string> = {
+      "quản trị hệ thống": "System Administrator",
+      "quản trị viên hệ thống": "System Administrator",
+      "quản trị viên": "Administrator",
+      "người dùng": "User",
+      "nhân viên": "Staff",
+      user: "User",
+    };
+
+    return knownRoleNames[name.trim().toLocaleLowerCase()] || name;
+  };
 
   const groupedRoles = useMemo(() => {
     const grouped = dataSource.reduce(
@@ -85,9 +103,9 @@ export const RoleList: React.FC<RoleListProps> = ({
           className="mt-2"
         >
           <div className="flex items-center gap-2 bg-white dark:bg-slate-800 p-3 rounded-xl border-2 border-blue-400 dark:border-blue-500">
-            <Form.Item name="name" noStyle rules={[{ required: true, message: "Nhập tên!" }]}>
+              <Form.Item name="name" noStyle rules={[{ required: true, message: tr("Nhập tên!", "Enter a name!") }]}>
               <Input
-                placeholder="Nhập tên vai trò..."
+                  placeholder={tr("Nhập tên vai trò...", "Enter a role name...")}
                 className="border-none dark:!bg-slate-800 dark:!text-gray-100"
                 autoFocus
               />
@@ -110,7 +128,7 @@ export const RoleList: React.FC<RoleListProps> = ({
           onClick={() => setAddingType(type)}
           className="w-full h-[57.2px]  mt-2 py-3 border-2 border-dashed border-gray-200 dark:border-slate-700 rounded-xl text-slate-500 dark:text-gray-300 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-500 dark:hover:text-blue-300 hover:bg-blue-50/30 dark:hover:bg-blue-900/20 transition-all flex items-center justify-center gap-2 font-semibold text-[14px] disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <PlusOutlined /> Tạo vai trò tùy chỉnh
+          <PlusOutlined /> {tr("Tạo vai trò tùy chỉnh", "Create custom role")}
         </button>
       )
     );
@@ -119,10 +137,13 @@ export const RoleList: React.FC<RoleListProps> = ({
   const handleDelete = onDelete
     ? (record: Role) => {
         modal.confirm({
-          title: "Xóa vai trò",
-          content: `Bạn có chắc chắn muốn xóa vai trò "${record.name}"?`,
-          okText: "Xóa",
-          cancelText: "Hủy",
+          title: tr("Xóa vai trò", "Delete role"),
+          content: tr(
+            `Bạn có chắc chắn muốn xóa vai trò "${record.name}"?`,
+            `Are you sure you want to delete the "${getRoleName(record.name)}" role?`,
+          ),
+          okText: tr("Xóa", "Delete"),
+          cancelText: tr("Hủy", "Cancel"),
           onOk: () => {
             onDelete(record.id);
           },
@@ -134,6 +155,7 @@ export const RoleList: React.FC<RoleListProps> = ({
     const isSelected = selectedRow?.id === item.id;
     const isEditing = editData?.id === item.id;
     const visual = getRoleVisuals(index);
+    const userCount = item.userCount || 0;
 
     // Kiểm tra quyền mặc định
     const isDefaultRole = item.isDefault === true;
@@ -149,7 +171,12 @@ export const RoleList: React.FC<RoleListProps> = ({
           className="mb-3 px-1"
         >
           <div className="flex items-center gap-2 bg-white dark:bg-slate-800 p-2 rounded-xl border border-blue-500 dark:border-blue-500 shadow-sm">
-            <Form.Item name="name" initialValue={item.name} noStyle rules={[{ required: true }]}>
+            <Form.Item
+              name="name"
+              initialValue={item.name}
+              noStyle
+              rules={[{ required: true, message: tr("Nhập tên!", "Enter a name!") }]}
+            >
               <Input
                 className="border-none focus:ring-0 dark:!bg-slate-800 dark:!text-gray-100"
                 autoFocus
@@ -186,14 +213,19 @@ export const RoleList: React.FC<RoleListProps> = ({
         <div className="flex-1 overflow-hidden">
           <div className="flex items-center gap-1.5">
             <Text className="font-bold text-[14px] text-slate-700 dark:!text-gray-100 truncate">
-              {item.name}
+              {getRoleName(item.name)}
             </Text>
             {isDefaultRole && (
               <LockClosedIcon className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500 flex-shrink-0" />
             )}
           </div>
           <Text className="text-gray-400 dark:!text-gray-400 text-[12px] block">
-            {item.userCount || 0} users
+            {userCount}{" "}
+            {language === "en"
+              ? userCount === 1
+                ? "user"
+                : "users"
+              : "người dùng"}
           </Text>
         </div>
 
@@ -210,7 +242,9 @@ export const RoleList: React.FC<RoleListProps> = ({
               }
             />
           ) : (
-            <span className="text-2xs text-gray-400 dark:text-gray-500 italic px-2">Hệ thống</span>
+          <span className="text-2xs text-gray-400 dark:text-gray-500 italic px-2">
+            {tr("Hệ thống", "System")}
+          </span>
           )}
         </div>
       </div>
@@ -220,7 +254,7 @@ export const RoleList: React.FC<RoleListProps> = ({
   return (
     <div className="flex flex-col w-full h-full rounded-lg overflow-hidden">
       <Title level={5} className="!mb-4 !font-bold text-slate-800 dark:!text-gray-100">
-        Vai trò
+        {tr("Vai trò", "Roles")}
       </Title>
 
       <div className="flex-1 overflow-y-auto custom-scrollbar scrollbar-hide">
@@ -243,7 +277,9 @@ export const RoleList: React.FC<RoleListProps> = ({
               <Panel
                 header={
                   <span className="text-[11px] font-black text-gray-400 dark:text-gray-500 tracking-widest">
-                    {roleTypeMap[type as RoleTypeEnum] || type.toUpperCase()}
+                    {language === "en"
+                      ? roleTypeMapEn[type as RoleTypeEnum] || type.toUpperCase()
+                      : roleTypeMap[type as RoleTypeEnum] || type.toUpperCase()}
                   </span>
                 }
                 key={type}

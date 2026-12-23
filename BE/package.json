@@ -27,6 +27,7 @@
     "db:recreate": "ts-node -r tsconfig-paths/register src/database/function/schema-from-entities.ts --recreate",
     "db:generate": "./scripts/generate-schema.sh",
     "db:seed": "ts-node --files -r tsconfig-paths/register src/database/seeders/index.ts",
+    "db:seed:ingredients": "ts-node --files -r tsconfig-paths/register src/database/seeders/sampleIngredients.ts",
     "db:bootstrap": "ts-node --files -r tsconfig-paths/register src/database/seeders/bootstrap.ts",
     "typeorm": "typeorm-ts-node-commonjs -d src/config/database.ts",
     "validator:gen": "ts-node -r tsconfig-paths/register src/scripts/generate-validators-auto.ts",

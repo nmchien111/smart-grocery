@@ -4,11 +4,13 @@ import { matchPath } from "react-router-dom";
 import { routeTitleMap } from "@/shared/constants/routerName";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { PROJECT_NAME } from "@/shared/constants/enum";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 
 const { Title, Text } = Typography;
 
 export const CustomTitle: React.FC = () => {
   const { totalUnreadNotifications, customTitle } = useGlobalData();
+  const { language } = useLanguage();
   const currentUrl = location.pathname;
   const matchedRoute = Object.values(routeTitleMap)
     .sort((a, b) => {
@@ -21,13 +23,19 @@ export const CustomTitle: React.FC = () => {
         ? matchPath({ path: route.path, end: true }, currentUrl)
         : false,
     );
+  const routeTitle =
+    language === "en" ? matchedRoute?.titleEn || matchedRoute?.title : matchedRoute?.title;
+  const routeSubtitle =
+    language === "en"
+      ? matchedRoute?.subtitleEn || matchedRoute?.subtitle
+      : matchedRoute?.subtitle;
 
   const blinkRef = useRef<number | null>(null);
   const showingUnread = useRef(false);
 
   const pageTitle =
-    matchedRoute?.title || customTitle
-      ? `${PROJECT_NAME} | ${customTitle || matchedRoute?.title}`
+    routeTitle || customTitle
+      ? `${PROJECT_NAME} | ${customTitle || routeTitle}`
       : PROJECT_NAME;
 
   useEffect(() => {
@@ -37,7 +45,7 @@ export const CustomTitle: React.FC = () => {
       // Bật blinking title
       blinkRef.current = window.setInterval(() => {
         document.title = showingUnread.current
-          ? `(${totalUnreadNotifications}) Thông báo chưa đọc`
+          ? `(${totalUnreadNotifications}) ${language === "en" ? "Unread notifications" : "Thông báo chưa đọc"}`
           : pageTitle;
         showingUnread.current = !showingUnread.current;
       }, 1000);
@@ -49,12 +57,12 @@ export const CustomTitle: React.FC = () => {
       }
       document.title = customTitle || pageTitle; // reset title khi unmount
     };
-  }, [matchedRoute, customTitle, totalUnreadNotifications]);
+  }, [matchedRoute, customTitle, totalUnreadNotifications, language, pageTitle]);
 
   return (
     <div
       className="h-full max-h-11 flex items-center fade-in"
-      title={customTitle || matchedRoute?.title || ""}
+      title={customTitle || routeTitle || ""}
     >
       <div className="flex flex-col">
         <Title
@@ -66,10 +74,10 @@ export const CustomTitle: React.FC = () => {
             fontWeight: 500,
           }}
         >
-          {customTitle || matchedRoute?.title || ""}
+          {customTitle || routeTitle || ""}
         </Title>
 
-        {matchedRoute?.subtitle ? (
+        {routeSubtitle ? (
           <Text
             type="secondary"
             style={{
@@ -77,7 +85,7 @@ export const CustomTitle: React.FC = () => {
               lineHeight: "0.8rem",
             }}
           >
-            {matchedRoute.subtitle}
+            {routeSubtitle}
           </Text>
         ) : (
           ""

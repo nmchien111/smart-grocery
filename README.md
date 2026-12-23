@@ -783,7 +783,10 @@ npm run test
 npm run db:migrate
 npm run db:migrate:revert
 npm run db:bootstrap
+npm run db:seed:ingredients
 ```
+
+`db:seed:ingredients` safely adds a small set of sample ingredients and units; existing active records are left unchanged.
 
 Không chạy `db:seed` để khởi tạo thông thường: seeder hiện tại xóa user trước
 khi tạo mẫu. Các lệnh `db:sync`, `db:reset`, `db:drop`, `db:recreate` và

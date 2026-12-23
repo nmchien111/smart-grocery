@@ -24,6 +24,11 @@ export interface Ingredient extends Entity {
   categoryId: string | null;
 
   defaultUnitId: string;
+  defaultUnit?: {
+    id: string;
+    code: string;
+    name: string;
+  } | null;
 
   defaultShelfLifeDays: number | null;
   storageTip: string | null;

@@ -11,6 +11,6 @@ export class Attribute extends BaseEntity {
   @Column({ type: "enum", enum: AttributeTypeEnum })
   type: AttributeTypeEnum;
 
-  @Column({ type: "uuid", nullable: false, default: null })
-  parentId: string;
+  @Column({ type: "uuid", nullable: true, default: null })
+  parentId: string | null;
 }
