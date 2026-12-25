@@ -2,6 +2,7 @@ import { MenuProps } from "antd";
 import { Link } from "react-router-dom";
 import { privateRoutesName } from "@/shared/constants/routerName";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 import { checkAnyModule, checkModule } from "@/shared/utils/permission.util";
 import { ArchiveBoxIcon, Bars3Icon, ChartBarIcon, HomeIcon } from "@heroicons/react/24/outline";
 import { Icon } from "@iconify/react";
@@ -44,6 +45,8 @@ export const isActivePath = (paths: string | string[]): boolean => {
 // Sidebar menu
 export const SideBarMenuItems = (): MenuItem[] => {
   const { permissions } = useGlobalData();
+  const { language } = useLanguage();
+  const tr = (vi: string, en: string) => (language === "en" ? en : vi);
   const menuItems = [
     {
       key: privateRoutesName.dashboard,
@@ -51,14 +54,22 @@ export const SideBarMenuItems = (): MenuItem[] => {
       label: <Link to={privateRoutesName.dashboard}> </Link>,
     },
 
-    checkAnyModule(permissions, ["ingredient"]) && {
+    checkAnyModule(permissions, ["ingredient", "fridgeItem"]) && {
       key: "inventories",
       icon: <ArchiveBoxIcon />,
-      label: <span>Tủ lạnh</span>,
+      label: <span>{tr("Tủ lạnh", "Fridge")}</span>,
       children: [
         checkModule(permissions, "ingredient") && {
           key: privateRoutesName.inventories.ingredient,
-          label: <Link to={privateRoutesName.inventories.ingredient}>Nguyên liệu</Link>,
+          label: (
+            <Link to={privateRoutesName.inventories.ingredient}>
+              {tr("Nguyên liệu", "Ingredients")}
+            </Link>
+          ),
+        },
+        checkModule(permissions, "fridgeItem") && {
+          key: privateRoutesName.inventories.fridgeItem,
+          label: <Link to={privateRoutesName.inventories.fridgeItem}>{tr("Tồn kho", "Fridge Items")}</Link>,
         },
       ],
     },
@@ -66,7 +77,7 @@ export const SideBarMenuItems = (): MenuItem[] => {
     checkAnyModule(permissions, ["household", "area", "user", "role"]) && {
       key: "categories",
       icon: <Bars3Icon />,
-      label: <span>Danh mục</span>,
+      label: <span>{tr("Danh mục", "Categories")}</span>,
       children: [
         checkModule(permissions, "user") && {
           key: privateRoutesName.categories.user,
@@ -74,7 +85,11 @@ export const SideBarMenuItems = (): MenuItem[] => {
         },
         checkModule(permissions, "role") && {
           key: privateRoutesName.categories.permission,
-          label: <Link to={privateRoutesName.categories.permission}>Phân quyền hệ thống</Link>,
+          label: (
+            <Link to={privateRoutesName.categories.permission}>
+              {tr("Phân quyền hệ thống", "Roles & Permissions")}
+            </Link>
+          ),
         },
       ],
     },

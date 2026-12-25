@@ -31,6 +31,10 @@ export const privateRoutesName = {
   // TODO: Inventory
   inventories: {
     ingredient: "/inventories/ingredients",
+    fridgeItem: "/inventories/fridge-items",
+    shoppingList: "/inventories/shopping-lists",
+    recipe: "/inventories/recipes",
+    mealPlan: "/inventories/meal-plans",
     purchase: "/inventories/purchases",
     adjustment: "/inventories/adjustments",
     transfer: "/inventories/transfers",
@@ -66,6 +70,8 @@ export interface RouteTitleMap {
     path: string;
     title: string;
     subtitle: string;
+    titleEn?: string;
+    subtitleEn?: string;
   };
 }
 
@@ -172,6 +178,8 @@ export const routeTitleMap: RouteTitleMap = {
     path: privateRoutesName.categories.permission,
     title: "Phân quyền",
     subtitle: "Quản lý phân quyền hệ thống",
+    titleEn: "Roles & Permissions",
+    subtitleEn: "Manage system roles and permissions",
   },
   household: {
     path: privateRoutesName.household,

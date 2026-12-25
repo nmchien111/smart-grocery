@@ -1,8 +1,9 @@
 import { DatabaseConfig } from "@/config/database";
 import { PermissionStructure, Role, RoleTypeEnum } from "../models/Role";
 import { User } from "../models/User";
-import { createFullPermissions } from "@/shared/middleware/permission.middleware";
+import { AttributeTypeEnum } from "@/shared/constants/enum";
 import { AuthUtils } from "@/shared/utils/auth.utils";
+import { createFullPermissions } from "@/shared/middleware/permission.middleware";
 
 export class DatabaseSeeder {
   static async run(): Promise<void> {

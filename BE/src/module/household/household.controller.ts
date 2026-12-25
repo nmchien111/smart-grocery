@@ -39,6 +39,11 @@ export class HouseholdController extends BaseController<Household> {
 
   joinByInvite = asyncHandler(async (req: Request, res: Response) => {
     const data = await this.service.joinByInvite(req.body.inviteCode, req);
-    sendResponse({ res, data, statusCode: 201, message: "Tham gia hộ gia đình thành công" });
+    sendResponse({
+      res,
+      data,
+      statusCode: 201,
+      message: "Tham gia hộ gia đình thành công",
+    });
   });
 }

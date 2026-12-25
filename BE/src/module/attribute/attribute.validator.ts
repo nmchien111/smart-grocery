@@ -4,7 +4,6 @@ import { AttributeTypeEnum } from "@/shared/constants/enum";
 
 export const CreateAttributeSchema = BaseCreateSchema.extend({
   name: z.string().max(255),
-  code: z.string().max(100),
   leadTime: z.number().nullable().optional(),
   type: z.enum(AttributeTypeEnum),
 });

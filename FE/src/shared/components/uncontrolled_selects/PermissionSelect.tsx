@@ -6,9 +6,12 @@ import {
   getPermissionOptions,
   Module,
   moduleMap,
+  moduleMapEn,
   permissionMap,
+  permissionMapEn,
 } from "@/shared/constants/permission";
 import { CLASSNAME } from "@/shared/constants/ui";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 
 interface PermissionSelectProps {
   module: Module;
@@ -17,19 +20,33 @@ interface PermissionSelectProps {
 }
 
 const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disabled = false }) => {
+  const { language } = useLanguage();
   const permissionOptions = useMemo(() => getPermissionOptions(module), [module]);
+  const localizedPermissionOptions = useMemo(
+    () =>
+      permissionOptions?.map((option) => ({
+        ...option,
+        label:
+          language === "en"
+            ? permissionMapEn[option.value]
+            : permissionMap[option.value],
+      })),
+    [language, permissionOptions],
+  );
 
   const allPermissionValues = useMemo(
     () => permissionOptions?.filter((opt) => opt.value).map((opt) => opt.value) || [],
     [permissionOptions],
   );
 
-  const moduleValue: string[] = Form.useWatch(module, form) || [];
+  const watchedModuleValue = Form.useWatch(module, form);
+  const moduleValue: string[] = useMemo(
+    () => watchedModuleValue || [],
+    [watchedModuleValue],
+  );
 
   const [checked, setChecked] = useState(false);
   const [indeterminate, setIndeterminate] = useState(false);
-
-  if (!permissionOptions) return null;
 
   useEffect(() => {
     if (!moduleValue || moduleValue.length === 0) {
@@ -51,7 +68,7 @@ const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disab
     if (moduleValue.length === 0 || moduleValue.includes("read")) return;
 
     form.setFieldValue(module, [...moduleValue, "read"]);
-  }, [moduleValue]);
+  }, [moduleValue, form, module]);
 
   const handleCheckboxChange = (checked: boolean) => {
     setChecked(checked);
@@ -61,17 +78,25 @@ const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disab
   };
 
   const handleTagPlaceholder = () => {
-    if (!moduleValue.length) return "Không có";
+    if (!moduleValue.length) return language === "en" ? "No access" : "Không có";
 
-    if (moduleValue.length === permissionOptions.length) return "Toàn quyền";
+    if (moduleValue.length === allPermissionValues.length) {
+      return language === "en" ? "Full access" : "Toàn quyền";
+    }
 
-    return permissionOptions
+    return (permissionOptions || [])
       .map((opt) => opt.value)
       .filter((val) => moduleValue.includes(val))
-      .map((key) => permissionMap[key as keyof typeof permissionMap])
+      .map((key) =>
+        language === "en"
+          ? permissionMapEn[key]
+          : permissionMap[key],
+      )
       .filter(Boolean)
       .join(", ");
   };
+
+  if (!permissionOptions) return null;
 
   return (
     <div key={module} className="flex items-center gap-3 group">
@@ -79,9 +104,9 @@ const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disab
       <div className="flex items-center gap-2 justify-between flex-1 min-w-0">
         <label
           className="min-w-[140px] max-w-[220px] truncate group-hover:text-blue-500"
-          title={moduleMap[module]}
+          title={language === "en" ? moduleMapEn[module] : moduleMap[module]}
         >
-          {moduleMap[module]}
+          {language === "en" ? moduleMapEn[module] : moduleMap[module]}
         </label>
 
         <Checkbox
@@ -99,7 +124,7 @@ const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disab
           <Select
             mode="multiple"
             tagRender={() => <></>}
-            options={permissionOptions}
+            options={localizedPermissionOptions}
             className={`w-52 ${CLASSNAME.inputHeight} cursor-pointer`}
             suffixIcon={<ChevronDownIcon className="h-3.5" />}
             disabled={disabled}

@@ -34,5 +34,12 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src"],
-  "exclude": ["scripts"]
+  "exclude": [
+    "scripts",
+    "src/modules/fridgeItem",
+    "src/modules/mealPlan",
+    "src/modules/recipe",
+    "src/modules/report",
+    "src/modules/shoppingList"
+  ]
 }

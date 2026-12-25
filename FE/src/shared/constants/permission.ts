@@ -21,6 +21,8 @@ export const MODULES = [
   // ===== Core entities / danh mục =====
   "user",
   "store",
+  "item",
+  "modifierGroup",
   "role",
   "household",
   "recipe",
@@ -78,10 +80,32 @@ export const moduleMap: Record<Module, string> = {
 
   // Core / config
   user: "Danh sách người dùng",
+  item: "Mặt hàng",
+  modifierGroup: "Nhóm lựa chọn",
   role: "Phân quyền",
 
   // Master data
   category: "Danh mục",
+};
+
+export const moduleMapEn: Record<Module, string> = {
+  report: "Overview Report",
+  fundReport: "Fund Balance Report",
+  shoppingList: "Shopping Lists",
+  mealPlan: "Meal Plans",
+  recipe: "Recipes",
+  ingredient: "Ingredients",
+  fridgeItem: "Fridge Inventory",
+  inventoryReport: "Inventory Report",
+  inventoryTransaction: "Inventory Transactions",
+  area: "Areas",
+  store: "Stores",
+  household: "Households",
+  user: "Users",
+  item: "Products",
+  modifierGroup: "Modifier Groups",
+  role: "Roles & Permissions",
+  category: "Categories",
 };
 
 /**
@@ -96,6 +120,13 @@ export const permissionMap: Record<Permission, string> = {
   delete: "Xoá",
 };
 
+export const permissionMapEn: Record<Permission, string> = {
+  read: "View",
+  create: "Create",
+  update: "Edit",
+  delete: "Delete",
+};
+
 /**
  * =========================
  * UI GROUPING
@@ -103,23 +134,28 @@ export const permissionMap: Record<Permission, string> = {
  */
 export const role: {
   title: string;
+  titleEn: string;
   modules: Module[];
 }[] = [
   {
     title: "Trang chủ",
+    titleEn: "Home",
     modules: ["report", "inventoryReport"],
   },
   {
     title: "Mua sắm",
+    titleEn: "Shopping",
     modules: ["shoppingList", "mealPlan"],
   },
 
   {
     title: "Tủ lạnh",
+    titleEn: "Refrigerator",
     modules: ["inventoryTransaction", "fridgeItem"],
   },
   {
     title: "Danh mục",
+    titleEn: "Categories",
     modules: ["category", "user", "ingredient", "recipe"],
   },
 ];

@@ -7,6 +7,7 @@ import { setDrawerOpen } from "@/shared/stores/global.slice";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { CustomTitle } from "@/shared/components/display/CustomTitle";
 import ThemeToggle from "./components/ThemeToggle";
+import { LanguageToggle } from "@/shared/components/LanguageToggle";
 import UserBar from "./components/UserBar";
 import Notification from "./components/Notification";
 
@@ -34,6 +35,7 @@ const AppHeader: React.FC = () => {
         <CustomTitle />
       </div>
       <div className="flex items-center h-full gap-4">
+        <LanguageToggle />
         <ThemeToggle />
         <Notification />
         <UserBar />

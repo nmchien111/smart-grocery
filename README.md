@@ -189,6 +189,14 @@ và dữ liệu; trường hợp đã synchronize hoặc có household cần k�
 backfill riêng. Các file `Unit`, `Ingredient`, `UserDietaryProfile` đang có trong
 mã nguồn nhưng chưa được đăng ký trong danh sách entity.
 
+Các module nguyên liệu, đơn vị, công thức, kế hoạch bữa ăn, tủ lạnh, biến động
+tồn kho, danh sách mua sắm, hồ sơ ăn uống, báo cáo và AI đang tạm khóa: API trả
+503, các trang FE tương ứng hiển thị thông báo chưa khả dụng. Các entity mới
+chưa được đăng ký để tránh tự đồng bộ schema; không chạy `db:seed:ingredients`
+cho đến khi thiết kế, quyền truy cập, dữ liệu và migration được hoàn thiện.
+Các thư mục FE `fridgeItem`, `mealPlan`, `recipe`, `report` và `shoppingList`
+không tham gia type-check build; cần khôi phục kiểm tra này khi triển khai lại.
+
 ### Frontend đã có
 
 - Routing public/private.
@@ -215,17 +223,17 @@ mobile riêng, các route không có trang mobile riêng dùng lại trang deskt
 
 ### API hiện có
 
-| Phạm vi | Route | Trạng thái |
-| :--- | :--- | :--- |
-| Xác thực | `POST /v1/auth/register`, `POST /v1/auth/login` | Public; đăng ký gán role `USER` phía server. |
-| Tài khoản hiện tại | `/v1/auth/me`, `/v1/auth/logout`, `/v1/auth/change-password`, `/v1/auth/notifications` | Cần xác thực; xem router để biết method. |
-| Hộ gia đình | `GET`/`POST /v1/household`, `GET`/`PUT /v1/household/:id` | Cần xác thực; phạm vi và quyền theo membership hoặc admin hệ thống. |
-| Hộ hiện tại | `GET /v1/household/current` | Trả hộ và vai trò của người đăng nhập, hoặc `data: null` khi chưa tham gia hộ. |
-| Thành viên | `GET /v1/household/:id/members` | Thành viên đang tham gia hoặc admin hệ thống được xem tên, vai trò và ngày tham gia; không trả thông tin sức khỏe hoặc liên hệ. |
-| Mã mời | `POST`/`DELETE /v1/household/:id/invite-code` | Chỉ OWNER của hộ đang hoạt động; tạo mã mới thay mã cũ. |
-| Tham gia | `POST /v1/household/join` | Gửi `{ "inviteCode": "..." }`; user chưa có membership được thêm làm MEMBER. |
-| Hộ gia đình | `DELETE /v1/household/:id` | Tạm khóa, trả 503. |
-| Quản trị và tiện ích | `/v1/user`, `/v1/role`, `/v1/attribute`, `/v1/file`, `/v1/code` | Cần xác thực; quyền tùy thao tác. |
+| Phạm vi              | Route                                                                                  | Trạng thái                                                                                                                      |
+| :------------------- | :------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------ |
+| Xác thực             | `POST /v1/auth/register`, `POST /v1/auth/login`                                        | Public; đăng ký gán role `USER` phía server.                                                                                    |
+| Tài khoản hiện tại   | `/v1/auth/me`, `/v1/auth/logout`, `/v1/auth/change-password`, `/v1/auth/notifications` | Cần xác thực; xem router để biết method.                                                                                        |
+| Hộ gia đình          | `GET`/`POST /v1/household`, `GET`/`PUT /v1/household/:id`                              | Cần xác thực; phạm vi và quyền theo membership hoặc admin hệ thống.                                                             |
+| Hộ hiện tại          | `GET /v1/household/current`                                                            | Trả hộ và vai trò của người đăng nhập, hoặc `data: null` khi chưa tham gia hộ.                                                  |
+| Thành viên           | `GET /v1/household/:id/members`                                                        | Thành viên đang tham gia hoặc admin hệ thống được xem tên, vai trò và ngày tham gia; không trả thông tin sức khỏe hoặc liên hệ. |
+| Mã mời               | `POST`/`DELETE /v1/household/:id/invite-code`                                          | Chỉ OWNER của hộ đang hoạt động; tạo mã mới thay mã cũ.                                                                         |
+| Tham gia             | `POST /v1/household/join`                                                              | Gửi `{ "inviteCode": "..." }`; user chưa có membership được thêm làm MEMBER.                                                    |
+| Hộ gia đình          | `DELETE /v1/household/:id`                                                             | Tạm khóa, trả 503.                                                                                                              |
+| Quản trị và tiện ích | `/v1/user`, `/v1/role`, `/v1/attribute`, `/v1/file`, `/v1/code`                        | Cần xác thực; quyền tùy thao tác.                                                                                               |
 
 Thông báo người dùng có route dưới `/v1/auth/notifications`; module notification
 được đăng ký trong container nhưng không có router `/v1/notification` riêng tại
@@ -245,11 +253,11 @@ TypeORM hiện đăng ký `User`, `Role`, `Attribute`, `File`, `Notification`,
 `UserNotification`, `Household`, `HouseholdMember` và `HouseholdLeaveRequest`.
 `Unit`, `Ingredient` và `UserDietaryProfile` có file model nhưng chưa được đăng ký.
 
-| Enum | Giá trị / ý nghĩa hiện tại |
-| :--- | :--- |
-| `RoleTypeEnum` | `SYSTEM` (`system`), `USER` (`user`): loại role hệ thống. |
-| `HouseholdMemberRoleEnum` | `OWNER`, `MEMBER`: vai trò trong hộ, tách khỏi role hệ thống. |
-| `HouseholdStatusEnum` | `ACTIVE`, `ARCHIVED`; chưa có luồng lưu trữ/khôi phục. |
+| Enum                              | Giá trị / ý nghĩa hiện tại                                      |
+| :-------------------------------- | :-------------------------------------------------------------- |
+| `RoleTypeEnum`                    | `SYSTEM` (`system`), `USER` (`user`): loại role hệ thống.       |
+| `HouseholdMemberRoleEnum`         | `OWNER`, `MEMBER`: vai trò trong hộ, tách khỏi role hệ thống.   |
+| `HouseholdStatusEnum`             | `ACTIVE`, `ARCHIVED`; chưa có luồng lưu trữ/khôi phục.          |
 | `HouseholdLeaveRequestStatusEnum` | `PENDING`, `APPROVED`, `REJECTED`; luồng duyệt chưa triển khai. |
 
 Ngoài ra có enum cho kho, công thức và kế hoạch bữa ăn trong
@@ -320,27 +328,27 @@ không coi việc kế thừa soft delete là cho phép sửa hoặc xóa giao d
 
 ### 1. Nhóm Tài khoản, Phân quyền & Hộ gia đình
 
-| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
-| :--- | :--- | :--- | :--- |
-| **`users`** | Lưu thông tin tài khoản người dùng trên hệ thống. | `code`, `username`, `password`, `name`, `email`, `phone`, `dob`, `gender`, `isActive`, `canLogin`, `roleId`, `positionId`. | N-1 tới `roles`, `attributes` (chức vụ); 1-N tới `user_notifications`, `household_members`. |
-| **`roles`** | Định nghĩa vai trò hệ thống và quyền hạn theo module. | `name`, `type` (`SYSTEM`/`USER`), `permissions` (`JSONB` lưu dạng `{ module: ["create", "read", "update", "delete"] }`). | 1-N tới `users`. |
-| **`households`** | Đại diện cho một nhóm hộ gia đình dùng chung tủ lạnh, danh sách mua sắm và kế hoạch bữa ăn. | `code`, `name`, `inviteCode` (`UNIQUE`), `inviteExpiresAt`, `status` (`ACTIVE`/`ARCHIVED`), `createdById`, `lastOwnerId`. | N-1 tới `users` (người tạo và OWNER cuối); 1-N tới `household_members`. |
-| **`household_members`** | Bảng nối quản lý thành viên và quyền trong từng hộ gia đình. | `householdId`, `userId`, `role` (`OWNER`/`MEMBER`), `joinedAt`, `leftAt`. Mỗi user tối đa một membership với `leftAt` và `deletedAt` đều NULL. | N-1 tới `households`, `users`. |
-| **`household_leave_requests`** | Chuẩn bị lưu yêu cầu rời hộ; nghiệp vụ duyệt chưa triển khai. | `memberId`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `decidedById`, `decidedAt`. Mỗi membership tối đa một yêu cầu PENDING chưa xóa. | N-1 tới `household_members`, `users`. |
-| **`user_dietary_profiles`** | Hồ sơ ăn uống và dinh dưỡng cá nhân hoặc cả gia đình để lọc công thức và làm ngữ cảnh cho AI. | `userId`, `householdId`, `dietType` (`DietTypeEnum`), `allergies` (`JSONB`), `dislikedIngredients` (`JSONB`), `calorieTarget`. | N-1 tới `users`, `households`. |
+| Bảng                           | Ý nghĩa                                                                                       | Các trường quan trọng                                                                                                                          | Quan hệ chính                                                                               |
+| :----------------------------- | :-------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------ |
+| **`users`**                    | Lưu thông tin tài khoản người dùng trên hệ thống.                                             | `code`, `username`, `password`, `name`, `email`, `phone`, `dob`, `gender`, `isActive`, `canLogin`, `roleId`, `positionId`.                     | N-1 tới `roles`, `attributes` (chức vụ); 1-N tới `user_notifications`, `household_members`. |
+| **`roles`**                    | Định nghĩa vai trò hệ thống và quyền hạn theo module.                                         | `name`, `type` (`SYSTEM`/`USER`), `permissions` (`JSONB` lưu dạng `{ module: ["create", "read", "update", "delete"] }`).                       | 1-N tới `users`.                                                                            |
+| **`households`**               | Đại diện cho một nhóm hộ gia đình dùng chung tủ lạnh, danh sách mua sắm và kế hoạch bữa ăn.   | `code`, `name`, `inviteCode` (`UNIQUE`), `inviteExpiresAt`, `status` (`ACTIVE`/`ARCHIVED`), `createdById`, `lastOwnerId`.                      | N-1 tới `users` (người tạo và OWNER cuối); 1-N tới `household_members`.                     |
+| **`household_members`**        | Bảng nối quản lý thành viên và quyền trong từng hộ gia đình.                                  | `householdId`, `userId`, `role` (`OWNER`/`MEMBER`), `joinedAt`, `leftAt`. Mỗi user tối đa một membership với `leftAt` và `deletedAt` đều NULL. | N-1 tới `households`, `users`.                                                              |
+| **`household_leave_requests`** | Chuẩn bị lưu yêu cầu rời hộ; nghiệp vụ duyệt chưa triển khai.                                 | `memberId`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `decidedById`, `decidedAt`. Mỗi membership tối đa một yêu cầu PENDING chưa xóa.        | N-1 tới `household_members`, `users`.                                                       |
+| **`user_dietary_profiles`**    | Hồ sơ ăn uống và dinh dưỡng cá nhân hoặc cả gia đình để lọc công thức và làm ngữ cảnh cho AI. | `userId`, `householdId`, `dietType` (`DietTypeEnum`), `allergies` (`JSONB`), `dislikedIngredients` (`JSONB`), `calorieTarget`.                 | N-1 tới `users`, `households`.                                                              |
 
 ---
 
 ### 2. Nhóm Danh mục Chuẩn hóa & Công thức
 
-| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
-| :--- | :--- | :--- | :--- |
-| **`attributes`** | Bảng danh mục dùng chung (tái sử dụng cho phân loại thực phẩm, khu vực bảo quản, chức vụ...). | `name`, `type` (`AttributeTypeEnum`), `parentId` (hỗ trợ phân cấp). | 1-N tới `ingredients`, `shopping_list_items`, `users`. |
-| **`units`** | Đơn vị chuẩn dùng chung và hệ số quy đổi trong cùng đại lượng (`kg` ↔ `g`, `l` ↔ `ml`). Tên đơn vị lấy từ `attributes`. | `code` (`UNIQUE`), `unitId` (tham chiếu `attributes`), `baseUnitId`, `conversionFactor` (`NUMERIC(12,4)`). | N-1 tới `attributes` và tự tham chiếu N-1 tới `units` qua `baseUnitId`. |
-| **`ingredient_units`** | Đơn vị và hệ số quy đổi riêng theo nguyên liệu, tương tự mẫu `ProductUnit` (ví dụ một hộp trứng = 10 quả). | `ingredientId`, `unitId` (tham chiếu `attributes`), `conversionRate`, `barcode` (nullable, `UNIQUE` nếu có), `retailPrice` (nullable). | N-1 tới `ingredients` và `attributes`. |
-| **`ingredients`** | Từ điển nguyên liệu chuẩn hóa để liên kết xuyên suốt giữa mua sắm, tủ lạnh và công thức. | `name`, `categoryId`, `defaultUnitId`, `defaultShelfLifeDays` (số ngày bảo quản gợi ý), `storageTip`, `isVerified`. | N-1 tới `attributes` (`categoryId`), `units` (`defaultUnitId`). |
-| **`recipes`** | Lưu công thức món ăn (dùng cho cả gợi ý AI và thực đơn tuần). | `title`, `instructions`, `prepMinutes`, `isPopular`, `status` (`DRAFT`/`APPROVED`), `createdById`. | N-1 tới `users`; 1-N tới `recipe_ingredients`. |
-| **`recipe_ingredients`** | Chi tiết định lượng nguyên liệu của từng công thức. | `recipeId`, `ingredientId`, `quantity` (`NUMERIC(12,3)`), `unitId`, `isOptional`. Ràng buộc `UNIQUE (recipeId, ingredientId)`. | N-1 tới `recipes`, `ingredients`, `units`. |
+| Bảng                     | Ý nghĩa                                                                                                                 | Các trường quan trọng                                                                                                                  | Quan hệ chính                                                           |
+| :----------------------- | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
+| **`attributes`**         | Bảng danh mục dùng chung (tái sử dụng cho phân loại thực phẩm, khu vực bảo quản, chức vụ...).                           | `name`, `type` (`AttributeTypeEnum`), `parentId` (hỗ trợ phân cấp).                                                                    | 1-N tới `ingredients`, `shopping_list_items`, `users`.                  |
+| **`units`**              | Đơn vị chuẩn dùng chung và hệ số quy đổi trong cùng đại lượng (`kg` ↔ `g`, `l` ↔ `ml`). Tên đơn vị lấy từ `attributes`. | `code` (`UNIQUE`), `unitId` (tham chiếu `attributes`), `baseUnitId`, `conversionFactor` (`NUMERIC(12,4)`).                             | N-1 tới `attributes` và tự tham chiếu N-1 tới `units` qua `baseUnitId`. |
+| **`ingredient_units`**   | Đơn vị và hệ số quy đổi riêng theo nguyên liệu, tương tự mẫu `ProductUnit` (ví dụ một hộp trứng = 10 quả).              | `ingredientId`, `unitId` (tham chiếu `attributes`), `conversionRate`, `barcode` (nullable, `UNIQUE` nếu có), `retailPrice` (nullable). | N-1 tới `ingredients` và `attributes`.                                  |
+| **`ingredients`**        | Từ điển nguyên liệu chuẩn hóa để liên kết xuyên suốt giữa mua sắm, tủ lạnh và công thức.                                | `name`, `categoryId`, `defaultUnitId`, `defaultShelfLifeDays` (số ngày bảo quản gợi ý), `storageTip`, `isVerified`.                    | N-1 tới `attributes` (`categoryId`), `units` (`defaultUnitId`).         |
+| **`recipes`**            | Lưu công thức món ăn (dùng cho cả gợi ý AI và thực đơn tuần).                                                           | `title`, `instructions`, `prepMinutes`, `isPopular`, `status` (`DRAFT`/`APPROVED`), `createdById`.                                     | N-1 tới `users`; 1-N tới `recipe_ingredients`.                          |
+| **`recipe_ingredients`** | Chi tiết định lượng nguyên liệu của từng công thức.                                                                     | `recipeId`, `ingredientId`, `quantity` (`NUMERIC(12,3)`), `unitId`, `isOptional`. Ràng buộc `UNIQUE (recipeId, ingredientId)`.         | N-1 tới `recipes`, `ingredients`, `units`.                              |
 
 ---
 
@@ -359,33 +367,33 @@ thể được sử dụng và truy vết chính xác.
 
 ### 3. Nhóm Kho Tủ lạnh, FEFO & Sổ cái Giao dịch
 
-| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
-| :--- | :--- | :--- | :--- |
-| **`fridge_items`** | Quản lý **từng lô thực phẩm** đang có trong nhà (phân lô theo lần mua/hạn dùng). **Không xóa cứng** khi dùng hết hoặc hết hạn. | `householdId`, `ingredientId`, `customName`, `storageLocation` (`FRIDGE`/`FREEZER`/`PANTRY`), `quantity`, `unitId`, `expiryDate`, `receivedAt`, `status` (`AVAILABLE`/`CONSUMED`/`EXPIRED`/`DISCARDED`). | N-1 tới `households`, `ingredients`, `units`. |
-| **`inventory_transactions`** | **Sổ cái duy nhất** ghi lại mọi biến động kho (append-only) để phục vụ truy vết và báo cáo tiêu thụ/lãng phí. | `householdId`, `fridgeItemId`, `ingredientId`, `type` (`PURCHASE_IN`/`COOK_OUT`/`EXPIRE_WASTE`/`MANUAL_ADJUST`), `quantityDelta`, `unitId`, `unitPrice`, `actorId`. | N-1 tới `households`, `fridge_items`, `ingredients`, `units`, `users`. |
-| **`expiry_notifications`** | Lịch sử nhắc hạn dùng cho từng lô thực phẩm, chống gửi trùng thông báo. | `fridgeItemId`, `notifyDate`, `channel` (`IN_APP`/`PUSH`/`EMAIL`), `sentAt`, `status`. Ràng buộc `UNIQUE (fridgeItemId, notifyDate, channel)`. | N-1 tới `fridge_items`. |
+| Bảng                         | Ý nghĩa                                                                                                                        | Các trường quan trọng                                                                                                                                                                                    | Quan hệ chính                                                          |
+| :--------------------------- | :----------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------- |
+| **`fridge_items`**           | Quản lý **từng lô thực phẩm** đang có trong nhà (phân lô theo lần mua/hạn dùng). **Không xóa cứng** khi dùng hết hoặc hết hạn. | `householdId`, `ingredientId`, `customName`, `storageLocation` (`FRIDGE`/`FREEZER`/`PANTRY`), `quantity`, `unitId`, `expiryDate`, `receivedAt`, `status` (`AVAILABLE`/`CONSUMED`/`EXPIRED`/`DISCARDED`). | N-1 tới `households`, `ingredients`, `units`.                          |
+| **`inventory_transactions`** | **Sổ cái duy nhất** ghi lại mọi biến động kho (append-only) để phục vụ truy vết và báo cáo tiêu thụ/lãng phí.                  | `householdId`, `fridgeItemId`, `ingredientId`, `type` (`PURCHASE_IN`/`COOK_OUT`/`EXPIRE_WASTE`/`MANUAL_ADJUST`), `quantityDelta`, `unitId`, `unitPrice`, `actorId`.                                      | N-1 tới `households`, `fridge_items`, `ingredients`, `units`, `users`. |
+| **`expiry_notifications`**   | Lịch sử nhắc hạn dùng cho từng lô thực phẩm, chống gửi trùng thông báo.                                                        | `fridgeItemId`, `notifyDate`, `channel` (`IN_APP`/`PUSH`/`EMAIL`), `sentAt`, `status`. Ràng buộc `UNIQUE (fridgeItemId, notifyDate, channel)`.                                                           | N-1 tới `fridge_items`.                                                |
 
 ---
 
 ### 4. Nhóm Mua sắm, Kế hoạch Bữa ăn & AI
 
-| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
-| :--- | :--- | :--- | :--- |
-| **`shopping_lists`** | Danh sách đi chợ theo ngày hoặc tuần của hộ gia đình. | `householdId`, `title`, `periodType` (`DAILY`/`WEEKLY`), `targetDate`, `status` (`OPEN`/`COMPLETED`). | N-1 tới `households`; 1-N tới `shopping_list_items`. |
-| **`shopping_list_items`** | Từng mặt hàng cần mua, có hỗ trợ phân công thành viên và đồng bộ tự động vào tủ lạnh. | `shoppingListId`, `ingredientId`, `customName`, `categoryId`, `quantity`, `unitId`, `estimatedPrice`, `assignedToUserId`, `isChecked`, `checkedByUserId`, `checkedAt`, `syncedToFridge`. | N-1 tới `shopping_lists`, `ingredients`, `attributes`, `units`, `users`. |
-| **`meal_plans`** | Kế hoạch bữa ăn theo ngày/tuần của hộ gia đình. | `householdId`, `periodType` (`DAILY`/`WEEKLY`), `startDate`, `endDate`, `status` (`DRAFT`/`ACTIVE`/`ARCHIVED`). | N-1 tới `households`; 1-N tới `meal_plan_items`. |
-| **`meal_plan_items`** | Từng món ăn được gán vào từng buổi trong kế hoạch. | `mealPlanId`, `planDate`, `mealSlot` (`BREAKFAST`/`LUNCH`/`DINNER`/`SNACK`), `recipeId`, `servings`, `isConfirmed`. Ràng buộc `UNIQUE (mealPlanId, planDate, mealSlot, recipeId)`. | N-1 tới `meal_plans`, `recipes`. |
-| **`ai_suggestion_logs`** | Lưu vết toàn bộ lần gọi AI (gợi ý món, lên thực đơn, OCR hóa đơn) để debug và chống bịa nguyên liệu. | `householdId`, `userId`, `contextType` (`RECIPE_SUGGEST`/`MEAL_PLAN`/`OCR_RECEIPT`), `inputSnapshot` (`JSONB`), `outputPayload` (`JSONB`), `modelName`. | N-1 tới `households`, `users`. |
+| Bảng                      | Ý nghĩa                                                                                              | Các trường quan trọng                                                                                                                                                                    | Quan hệ chính                                                            |
+| :------------------------ | :--------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------- |
+| **`shopping_lists`**      | Danh sách đi chợ theo ngày hoặc tuần của hộ gia đình.                                                | `householdId`, `title`, `periodType` (`DAILY`/`WEEKLY`), `targetDate`, `status` (`OPEN`/`COMPLETED`).                                                                                    | N-1 tới `households`; 1-N tới `shopping_list_items`.                     |
+| **`shopping_list_items`** | Từng mặt hàng cần mua, có hỗ trợ phân công thành viên và đồng bộ tự động vào tủ lạnh.                | `shoppingListId`, `ingredientId`, `customName`, `categoryId`, `quantity`, `unitId`, `estimatedPrice`, `assignedToUserId`, `isChecked`, `checkedByUserId`, `checkedAt`, `syncedToFridge`. | N-1 tới `shopping_lists`, `ingredients`, `attributes`, `units`, `users`. |
+| **`meal_plans`**          | Kế hoạch bữa ăn theo ngày/tuần của hộ gia đình.                                                      | `householdId`, `periodType` (`DAILY`/`WEEKLY`), `startDate`, `endDate`, `status` (`DRAFT`/`ACTIVE`/`ARCHIVED`).                                                                          | N-1 tới `households`; 1-N tới `meal_plan_items`.                         |
+| **`meal_plan_items`**     | Từng món ăn được gán vào từng buổi trong kế hoạch.                                                   | `mealPlanId`, `planDate`, `mealSlot` (`BREAKFAST`/`LUNCH`/`DINNER`/`SNACK`), `recipeId`, `servings`, `isConfirmed`. Ràng buộc `UNIQUE (mealPlanId, planDate, mealSlot, recipeId)`.       | N-1 tới `meal_plans`, `recipes`.                                         |
+| **`ai_suggestion_logs`**  | Lưu vết toàn bộ lần gọi AI (gợi ý món, lên thực đơn, OCR hóa đơn) để debug và chống bịa nguyên liệu. | `householdId`, `userId`, `contextType` (`RECIPE_SUGGEST`/`MEAL_PLAN`/`OCR_RECEIPT`), `inputSnapshot` (`JSONB`), `outputPayload` (`JSONB`), `modelName`.                                  | N-1 tới `households`, `users`.                                           |
 
 ---
 
 ### 5. Nhóm Hệ thống, Thông báo & Tệp đính kèm
 
-| Bảng | Ý nghĩa | Các trường quan trọng | Quan hệ chính |
-| :--- | :--- | :--- | :--- |
-| **`notifications`** | Nội dung thông báo hệ thống/nhắc hạn/hoạt động gia đình. | `title`, `content`, `oId` (`UUID` trỏ tới đối tượng liên quan), `type` (`NotificationTypeEnum`), `action` (`ActionTypeEnum`), `metadata` (`JSONB`). | 1-N tới `user_notifications`. |
-| **`user_notifications`** | Trạng thái đã đọc/chưa đọc của thông báo theo từng người dùng. | `userId`, `notificationId`, `isRead`. | N-1 tới `users`, `notifications`. |
-| **`files`** | Quản lý tệp đính kèm (avatar, ảnh món ăn, hóa đơn OCR). | `fileName`, `originalName`, `path`, `url`, `size`, `type`, `entityType`, `entityId`, `category`, `status`, `expiresAt`. | Liên kết đa hình qua `entityType` + `entityId`. |
+| Bảng                     | Ý nghĩa                                                        | Các trường quan trọng                                                                                                                               | Quan hệ chính                                   |
+| :----------------------- | :------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------- |
+| **`notifications`**      | Nội dung thông báo hệ thống/nhắc hạn/hoạt động gia đình.       | `title`, `content`, `oId` (`UUID` trỏ tới đối tượng liên quan), `type` (`NotificationTypeEnum`), `action` (`ActionTypeEnum`), `metadata` (`JSONB`). | 1-N tới `user_notifications`.                   |
+| **`user_notifications`** | Trạng thái đã đọc/chưa đọc của thông báo theo từng người dùng. | `userId`, `notificationId`, `isRead`.                                                                                                               | N-1 tới `users`, `notifications`.               |
+| **`files`**              | Quản lý tệp đính kèm (avatar, ảnh món ăn, hóa đơn OCR).        | `fileName`, `originalName`, `path`, `url`, `size`, `type`, `entityType`, `entityId`, `category`, `status`, `expiresAt`.                             | Liên kết đa hình qua `entityType` + `entityId`. |
 
 ---
 
@@ -396,8 +404,8 @@ thể được sử dụng và truy vết chính xác.
 3. **Xuất kho FEFO (First Expired, First Out):** Khi nấu món, trừ dần `fridge_items` có `status = 'AVAILABLE'` theo thứ tự `expiryDate ASC NULLS LAST, receivedAt ASC`, ghi `COOK_OUT` vào `inventory_transactions`. Nếu `quantity` về `0` thì chuyển `status = 'CONSUMED'`.
 4. **Ràng buộc chống dữ liệu trống tên:** `fridge_items` và `shopping_list_items` phải có `ingredientId` hoặc `customName` không rỗng; tên cột trong `CHECK` phải khớp tên cột thực tế của migration.
 5. **Lưu ý kỹ thuật từ codebase hiện tại:**
-   * `user_notifications.userId` và `notificationId` cần thống nhất kiểu `uuid` (thay vì `int`) để khớp với `User.id` và `Notification.id`.
-   * Cột `jsonb` dạng mảng (`allergies`, `dislikedIngredients`) có thể dùng `default: () => "'[]'::jsonb"`; cần kiểm tra schema và migration PostgreSQL khi triển khai.
+   - `user_notifications.userId` và `notificationId` cần thống nhất kiểu `uuid` (thay vì `int`) để khớp với `User.id` và `Notification.id`.
+   - Cột `jsonb` dạng mảng (`allergies`, `dislikedIngredients`) có thể dùng `default: () => "'[]'::jsonb"`; cần kiểm tra schema và migration PostgreSQL khi triển khai.
 
 ---
 

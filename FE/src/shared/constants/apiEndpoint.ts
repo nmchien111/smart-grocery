@@ -172,4 +172,24 @@ export const apiEndpoint = {
   role: {
     base: "/role",
   },
+
+  shoppingList: {
+    base: "/shopping-list",
+  },
+  fridgeItem: {
+    base: "/fridge-item",
+  },
+  recipe: {
+    base: "/recipe",
+  },
+  mealPlan: {
+    base: "/meal-plan",
+  },
+  report: {
+    base: "/report",
+    summary: "/report/summary",
+  },
+  ai: {
+    suggestRecipes: "/ai/suggest-recipes",
+  },
 };

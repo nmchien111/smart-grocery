@@ -26,6 +26,9 @@ export class User extends BaseEntity {
   @Column({ type: "varchar", length: 255, nullable: true, default: null })
   email: string | null;
 
+  @Column({ type: "uuid", nullable: true })
+  positionId: string | null;
+
   @Column({ type: "jsonb", nullable: true, default: null })
   address: Address | null; // danh sách địa chỉ
 
@@ -72,6 +75,10 @@ export class User extends BaseEntity {
   })
   @JoinColumn({ name: "roleId" })
   role?: Role | null;
+
+  @ManyToOne(() => Attribute, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "positionId" })
+  position: Attribute | null;
 
   @OneToMany(() => UserNotification, (notification) => notification.user)
   userNotifications?: UserNotification[];

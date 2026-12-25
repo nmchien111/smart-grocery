@@ -60,6 +60,26 @@ const privateRoutes: {
     path: privateRoutesName.inventories.ingredient,
     component: desktopPage.IngredientPage,
   },
+  {
+    path: privateRoutesName.inventories.shoppingList,
+    component: desktopPage.ShoppingListPage,
+  },
+  {
+    path: privateRoutesName.inventories.fridgeItem,
+    component: desktopPage.FridgeItemPage,
+  },
+  {
+    path: privateRoutesName.inventories.recipe,
+    component: desktopPage.RecipePage,
+  },
+  {
+    path: privateRoutesName.inventories.mealPlan,
+    component: desktopPage.MealPlanPage,
+  },
+  {
+    path: privateRoutesName.inventories.report,
+    component: desktopPage.ReportPage,
+  },
 
   {
     path: privateRoutesName.products.item,
