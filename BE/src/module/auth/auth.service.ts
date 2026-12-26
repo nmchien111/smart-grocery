@@ -18,7 +18,10 @@ import { User } from "@/database/models/User";
 import { RoleTypeEnum } from "@/database/models/Role";
 import { ErrorsMessages } from "@/shared/constants/errors";
 import { AUTH_TYPES } from "./auth.types";
-import { createFullPermissions, isSystemAdmin } from "@/shared/middleware/permission.middleware";
+import {
+  createFullPermissions,
+  isSystemAdmin,
+} from "@/shared/middleware/permission.middleware";
 
 export interface RegisterUserDto {
   id: string;

@@ -1,34 +1,48 @@
 import { z } from "zod";
 import {
-  BaseQuerySchema,
   BaseParamsSchema,
   BaseCreateSchema,
   BaseUpdateSchema,
 } from "@/shared/base/BaseValidator";
+import { StorageLocationEnum } from "@/shared/constants/enum";
 
 export const CreateFridgeItemSchema = BaseCreateSchema.extend({
-  name: z.string().trim().min(1).max(150),
-  categoryId: z.uuid().nullable().optional(),
-  defaultUnitId: z.uuid(),
-  defaultShelfLifeDays: z.number().int().min(0).nullable().optional(),
-  storageTip: z.string().trim().nullable().optional(),
-  isVerified: z.boolean().optional(),
+  householdId: z.uuid(),
+  ingredientId: z.uuid(),
+  unitId: z.uuid(),
+  shoppingListItemId: z.uuid(),
+  quantity: z.coerce.number().positive().default(1),
+  expiryDate: z.coerce.date().nullable().optional(),
+  location: z.enum(StorageLocationEnum),
+  price: z.coerce.number().min(0).default(0),
 });
 
 export const UpdateFridgeItemSchema = BaseUpdateSchema.extend({
-  name: z.string().trim().min(1).max(150).optional(),
-  categoryId: z.uuid().nullable().optional(),
-  defaultUnitId: z.uuid().optional(),
-  defaultShelfLifeDays: z.number().int().min(0).nullable().optional(),
-  storageTip: z.string().trim().nullable().optional(),
-  isVerified: z.boolean().optional(),
+  ingredientId: z.uuid().optional(),
+  unitId: z.uuid().optional(),
+  shoppingListItemId: z.uuid().optional(),
+  quantity: z.coerce.number().positive().optional(),
+  expiryDate: z.coerce.date().nullable().optional(),
+  location: z.enum(StorageLocationEnum).optional(),
+  price: z.coerce.number().min(0).optional(),
 });
 
-export const FridgeItemQuerySchema = BaseQuerySchema;
+export const MoveFridgeItemLocationSchema = z.object({
+  location: z.enum(StorageLocationEnum),
+});
+
+export const FridgeItemQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  size: z.coerce.number().int().min(1).max(100).default(20),
+  location: z.enum(StorageLocationEnum).optional(),
+});
 
 export const FridgeItemParamsSchema = BaseParamsSchema;
 
 export type CreateFridgeItemDto = z.infer<typeof CreateFridgeItemSchema>;
 export type UpdateFridgeItemDto = z.infer<typeof UpdateFridgeItemSchema>;
+export type MoveFridgeItemLocationDto = z.infer<
+  typeof MoveFridgeItemLocationSchema
+>;
 export type FridgeItemQueryDto = z.infer<typeof FridgeItemQuerySchema>;
 export type FridgeItemParamsDto = z.infer<typeof FridgeItemParamsSchema>;

@@ -10,6 +10,7 @@ import {
 import { User } from "./User";
 import { HouseholdMember } from "./HouseholdMember";
 import { HouseholdStatusEnum } from "@/shared/constants/enum";
+import { FridgeItem } from "./FridgeItem";
 
 @Entity("households")
 export class Household extends BaseEntity {
@@ -52,4 +53,7 @@ export class Household extends BaseEntity {
 
   @OneToMany(() => HouseholdMember, (member) => member.household)
   members?: HouseholdMember[];
+
+  @OneToMany(() => FridgeItem, (fridgeItem) => fridgeItem.household)
+  fridgeItems: FridgeItem[];
 }

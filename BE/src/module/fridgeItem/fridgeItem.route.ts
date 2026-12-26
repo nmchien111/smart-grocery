@@ -1,15 +1,18 @@
 import { zodValidate } from "@/shared/middleware/validation.middleware";
-import { Router } from "express";
+import { NextFunction, Request, Response, Router } from "express";
 import { inject, injectable } from "inversify";
 import {
-  CreateFridgeItemSchema,
-  UpdateFridgeItemSchema,
   FridgeItemQuerySchema,
   FridgeItemParamsSchema,
+  MoveFridgeItemLocationSchema,
 } from "./fridgeItem.validator";
 import { FRIDGE_ITEM_TYPES } from "./fridgeItem.types";
 import { FridgeItemController } from "./fridgeItem.controller";
 import { permissionMiddleware } from "@/shared/middleware/permission.middleware";
+import { ServiceUnavailableError } from "@/shared/types/errors";
+
+const unavailable = (_req: Request, _res: Response, next: NextFunction) =>
+  next(new ServiceUnavailableError("Thao tác kho này chưa được hỗ trợ"));
 
 @injectable()
 export class FridgeItemRouter {
@@ -28,36 +31,35 @@ export class FridgeItemRouter {
       "/",
       permissionMiddleware("fridgeItem", "read"),
       zodValidate(FridgeItemQuerySchema, "query"),
-      this.fridgeItemController.getAllWithPagination,
+      this.fridgeItemController.listForHousehold,
     );
 
     this.router.post(
       "/",
       permissionMiddleware("fridgeItem", "create"),
-      zodValidate(CreateFridgeItemSchema, "body"),
-      this.fridgeItemController.create,
+      unavailable,
     );
 
     this.router.get(
       "/:id",
       permissionMiddleware("fridgeItem", "read"),
       zodValidate(FridgeItemParamsSchema, "params"),
-      this.fridgeItemController.getById,
+      this.fridgeItemController.getForHousehold,
     );
 
     this.router.put(
       "/:id",
       permissionMiddleware("fridgeItem", "update"),
       zodValidate(FridgeItemParamsSchema, "params"),
-      zodValidate(UpdateFridgeItemSchema, "body"),
-      this.fridgeItemController.update,
+      zodValidate(MoveFridgeItemLocationSchema, "body"),
+      this.fridgeItemController.updateLocation,
     );
 
     this.router.delete(
       "/:id",
       permissionMiddleware("fridgeItem", "delete"),
       zodValidate(FridgeItemParamsSchema, "params"),
-      this.fridgeItemController.delete,
+      unavailable,
     );
   }
 

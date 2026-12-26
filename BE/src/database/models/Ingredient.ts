@@ -13,7 +13,7 @@ export class Ingredient extends BaseEntity {
   categoryId: string | null;
 
   @Column({ type: "uuid" })
-  defaultUnitId: string;
+  baseUnitId: string;
 
   @Column({ type: "int", nullable: true, default: null })
   defaultShelfLifeDays: number | null;
@@ -31,9 +31,9 @@ export class Ingredient extends BaseEntity {
   @JoinColumn({ name: "categoryId" })
   category?: Attribute | null;
 
-  @ManyToOne(() => Unit, { onDelete: "RESTRICT" })
-  @JoinColumn({ name: "defaultUnitId" })
-  defaultUnit?: Unit;
+  @ManyToOne(() => Attribute, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "baseUnitId" })
+  baseUnit?: Attribute;
 
   @OneToMany(() => Unit, (unit) => unit.ingredient)
   units?: Unit[];

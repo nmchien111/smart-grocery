@@ -8,7 +8,6 @@ import { userModule } from "@/module/user";
 import { Container } from "inversify";
 import { ingredientModule } from "@/module/ingredient";
 import { shoppingListModule } from "@/module/shoppingList";
-import { unitModule } from "@/module/unit";
 import { recipeModule } from "@/module/recipe";
 import { mealPlanModule } from "@/module/mealPlan";
 import { aiModule } from "@/module/ai";
@@ -30,14 +29,13 @@ container.load(
   householdModule,
   ingredientModule,
   shoppingListModule,
-  unitModule,
   recipeModule,
   mealPlanModule,
   aiModule,
   inventoryTransactionModule,
   dietaryProfileModule,
   fridgeItemModule,
-  reportModule
+  reportModule,
 );
 
 export { container };

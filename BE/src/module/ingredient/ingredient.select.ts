@@ -6,7 +6,7 @@ export const IngredientSelectBasic: FindOptionsSelect<Ingredient> = {
   ...BaseSelect,
   name: true,
   categoryId: true,
-  defaultUnitId: true,
+  baseUnitId: true,
   defaultShelfLifeDays: true,
   storageTip: true,
   isVerified: true,
@@ -14,13 +14,24 @@ export const IngredientSelectBasic: FindOptionsSelect<Ingredient> = {
 
 export const IngredientSelectFull: FindOptionsSelect<Ingredient> = {
   ...IngredientSelectBasic,
-  defaultUnit: {
+  baseUnit: {
     id: true,
-    code: true,
     name: true,
+  },
+  category: {
+    id: true,
+    name: true,
+  },
+  units: {
+    id: true,
+    unitId: true,
+    conversionRate: true,
+    unit: { id: true, name: true, type: true },
   },
 };
 
 export const IngredientRelations: FindOptionsRelations<Ingredient> = {
-  defaultUnit: true,
+  baseUnit: true,
+  category: true,
+  units: { unit: true },
 };

@@ -1,19 +1,34 @@
 import { BaseEntity } from "@/shared/base/BaseEntity";
-
-import { Entity, Column } from "typeorm";
+import { ShoppingListStatusEnum } from "@/shared/constants/enum";
+import { Entity, Column, ManyToOne, OneToMany, JoinColumn } from "typeorm";
+import { Household } from "./Household";
+import { ShoppingListItem } from "./ShoppingListItem";
 
 @Entity("shopping_lists")
 export class ShoppingList extends BaseEntity {
+  @Column({ type: "varchar", length: 255, nullable: false })
+  name: string;
 
+  @Column({ type: "text", nullable: false })
+  description: string;
 
+  @Column({
+    type: "enum",
+    enum: ShoppingListStatusEnum,
+    default: ShoppingListStatusEnum.OPEN,
+  })
+  status: ShoppingListStatusEnum;
 
-    @Column("varchar", { length: 255, nullable: false })
-    name!: string;
+  @Column({ type: "uuid", nullable: false })
+  householdId: string;
 
-    @Column("text", { nullable: false })
-    description!: string;
+  @ManyToOne(() => Household, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "householdId" })
+  houseHold: Household;
 
-    @Column("varchar", { length: 255, nullable: false })
-    status!: string;
-
+  @OneToMany(
+    () => ShoppingListItem,
+    (shoppingListItem) => shoppingListItem.shoppingList,
+  )
+  shoppingListItems?: ShoppingListItem[];
 }

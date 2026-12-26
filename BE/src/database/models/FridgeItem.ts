@@ -1,42 +1,50 @@
 import { BaseEntity, BaseNumericColumnOptions } from "@/shared/base/BaseEntity";
 import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
 import { Ingredient } from "./Ingredient";
-import { Unit } from "./Unit";
+import { Attribute } from "./Attribute";
 import { ShoppingListItem } from "./ShoppingListItem";
 import { StorageLocationEnum } from "@/shared/constants/enum";
+import { Household } from "./Household";
 
 @Entity("fridge_items")
 export class FridgeItem extends BaseEntity {
-    @Column({ type: "uuid" })
-    ingredientId: string;
+  @Column({ type: "uuid" })
+  ingredientId: string;
 
-    @Column({ type: "uuid", nullable: true, default: null })
-    unitId: string | null;
+  @Column({ type: "uuid" })
+  unitId: string;
 
-    @Column({ type: "decimal", precision: 10, scale: 2, default: 1 })
-    quantity: number;
+  @Column({ type: "decimal", precision: 10, scale: 2, default: 1 })
+  quantity: number;
 
-    @Column({ type: "timestamp", nullable: true, default: null })
-    expiryDate: Date | null;
+  @Column({ type: "timestamp", nullable: true, default: null })
+  expiryDate: Date | null;
 
-    @Column({ type: "enum", enum: StorageLocationEnum, nullable: false })
-    location: StorageLocationEnum;
+  @Column({ type: "enum", enum: StorageLocationEnum, nullable: false })
+  location: StorageLocationEnum;
 
-    @Column(BaseNumericColumnOptions)
-    price: number;
+  @Column(BaseNumericColumnOptions)
+  price: number;
 
-    @Column({ type: "uuid", nullable: false })
-    shoppingListItemId: string;
+  @Column({ type: "uuid", nullable: false })
+  householdId: string;
 
-    @ManyToOne(() => ShoppingListItem, { onDelete: "CASCADE" })
-    @JoinColumn({ name: "shoppingListItemId" })
-    shoppingListItem: ShoppingListItem;
+  @Column({ type: "uuid", nullable: false })
+  shoppingListItemId: string;
 
-    @ManyToOne(() => Ingredient, { onDelete: "CASCADE" })
-    @JoinColumn({ name: "ingredientId" })
-    ingredient?: Ingredient;
+  @ManyToOne(() => ShoppingListItem, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "shoppingListItemId" })
+  shoppingListItem: ShoppingListItem;
 
-    @ManyToOne(() => Unit, { onDelete: "SET NULL" })
-    @JoinColumn({ name: "unitId" })
-    unit?: Unit | null;
+  @ManyToOne(() => Ingredient, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "ingredientId" })
+  ingredient?: Ingredient;
+
+  @ManyToOne(() => Household, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "householdId" })
+  household?: Household;
+
+  @ManyToOne(() => Attribute, { onDelete: "RESTRICT" })
+  @JoinColumn({ name: "unitId" })
+  unit?: Attribute;
 }

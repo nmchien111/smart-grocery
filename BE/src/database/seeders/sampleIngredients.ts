@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import DatabaseConfig from "@/config/database";
+import { Attribute } from "@/database/models/Attribute";
 import { Ingredient } from "@/database/models/Ingredient";
-import { Unit } from "@/database/models/Unit";
+import { AttributeTypeEnum } from "@/shared/constants/enum";
 
 const sampleUnits = [
   { code: "DEMO_KG", name: "Kilogram" },
@@ -66,34 +67,29 @@ async function seedSampleIngredients(): Promise<void> {
 
   try {
     const result = await DatabaseConfig.transaction(async (manager) => {
-      const unitRepository = manager.getRepository(Unit);
+      const attributeRepository = manager.getRepository(Attribute);
       const ingredientRepository = manager.getRepository(Ingredient);
-      const units = new Map<string, Unit>();
+      const units = new Map<string, Attribute>();
       let unitsAdded = 0;
       let ingredientsAdded = 0;
 
       for (const definition of sampleUnits) {
-        const existing = await unitRepository.findOne({
-          where: { code: definition.code },
+        const existing = await attributeRepository.findOne({
+          where: {
+            name: definition.name,
+            type: AttributeTypeEnum.UNIT,
+          },
           withDeleted: true,
         });
 
         if (existing?.deletedAt) {
-          throw new Error(`Sample unit ${definition.code} exists but is soft-deleted`);
+          throw new Error(`Sample unit ${definition.name} exists but is soft-deleted`);
         }
 
-        if (existing && existing.name !== definition.name) {
-          throw new Error(`Sample unit code ${definition.code} is already in use`);
-        }
-
-        const unit = existing ?? await unitRepository.save(
-          unitRepository.create({
-            ...definition,
-            baseUnitId: null,
-            ingredientId: null,
-            unitId: null,
-            conversionRate: 1,
-            conversionFactor: 1,
+        const unit = existing ?? await attributeRepository.save(
+          attributeRepository.create({
+            name: definition.name,
+            type: AttributeTypeEnum.UNIT,
           }),
         );
         units.set(definition.code, unit);
@@ -121,7 +117,7 @@ async function seedSampleIngredients(): Promise<void> {
           ingredientRepository.create({
             name: sample.name,
             categoryId: null,
-            defaultUnitId: unit.id,
+            baseUnitId: unit.id,
             defaultShelfLifeDays: sample.shelfLifeDays,
             storageTip: sample.storageTip,
             isVerified: false,

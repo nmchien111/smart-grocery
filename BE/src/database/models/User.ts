@@ -5,6 +5,8 @@ import { GenderEnum } from "@/shared/constants/enum";
 import { UserNotification } from "./UserNotification";
 import { Address } from "@/shared/base/BaseValidator";
 import { Attribute } from "./Attribute";
+import { Household } from "./Household";
+import { HouseholdMember } from "./HouseholdMember";
 
 @Entity("users")
 export class User extends BaseEntity {
@@ -70,6 +72,9 @@ export class User extends BaseEntity {
   @Column({ type: "uuid", nullable: true, default: null })
   roleId: string | null;
 
+  @Column({ type: "uuid", nullable: true, default: null })
+  householdMemberId: string | null;
+
   @ManyToOne(() => Role, {
     onDelete: "SET NULL",
   })
@@ -79,6 +84,10 @@ export class User extends BaseEntity {
   @ManyToOne(() => Attribute, { onDelete: "SET NULL" })
   @JoinColumn({ name: "positionId" })
   position: Attribute | null;
+
+  @ManyToOne(() => HouseholdMember, { onDelete: "SET NULL" })
+  @JoinColumn({ name: "householdMemberId" })
+  householdMember: HouseholdMember | null;
 
   @OneToMany(() => UserNotification, (notification) => notification.user)
   userNotifications?: UserNotification[];
