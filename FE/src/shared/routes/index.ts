@@ -94,18 +94,6 @@ const privateRoutes: {
     path: privateRoutesName.categories.store,
     component: desktopPage.StorePage,
   },
-  {
-    path: privateRoutesName.categories.area.page,
-    component: desktopPage.AreaPage,
-  },
-  {
-    path: privateRoutesName.categories.area.add,
-    component: desktopPage.AddUpdateAreaPage,
-  },
-  {
-    path: privateRoutesName.categories.area.update,
-    component: desktopPage.AddUpdateAreaPage,
-  },
 
   {
     path: privateRoutesName.categories.user,

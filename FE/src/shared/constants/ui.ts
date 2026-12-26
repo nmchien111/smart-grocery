@@ -1,9 +1,9 @@
 export const COLORS = {
-  PRIMARY: "#2563eb",
+  PRIMARY: "#15803D",
   SECONDARY: "#747E76",
   ERROR: "#FF0000",
-  BACKGROUND: "#F1F1F1",
-  TEXT: "#333333",
+  BACKGROUND: "#F7FAF7",
+  TEXT: "#1F2937",
 
   BLACK: "#16151C",
 

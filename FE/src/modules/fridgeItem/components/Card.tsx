@@ -1,166 +1,122 @@
-import ActionButtons from "@/shared/components/button/ActionButtons";
-import { FridgeItem } from "../fridgeItem.model";
-import { getMainImage } from "@/shared/utils/file.util";
-import { getFullAddress } from "@/shared/utils/common.util";
-import { Card } from "antd";
-import DropdownAction from "@/shared/components/dropdown/ActionMenu";
-import { EnvelopeIcon, PhoneIcon, UserIcon } from "@heroicons/react/24/outline";
+import React from "react";
+import { Card, Tag } from "antd";
 import { Icon } from "@iconify/react";
+import { StorageLocationEnum } from "@/shared/constants/enum";
+import { formatNumber } from "@/shared/utils/number.util";
+import { FRIDGE_STORAGE_LOCATION_META, FridgeItem } from "../fridgeItem.model";
 
-interface FridgeItemCardProps {
+export interface FridgeItemCardProps {
   item: FridgeItem;
-  className?: string;
-  style?: React.CSSProperties;
-
-  selected?: boolean;
-
-  onClick?: (item: FridgeItem, event?: React.MouseEvent) => void;
-
-  onEdit?: (item: FridgeItem) => void;
-  onDelete?: (item: FridgeItem) => void;
+  showLocationBadge?: boolean;
+  onClick?: (item: FridgeItem) => void;
+  onConsume?: (item: FridgeItem) => void;
 }
 
-export const FridgeItemCardBase: React.FC<FridgeItemCardProps> = ({
+const getExpiryMeta = (expiryDate?: string | null) => {
+  if (!expiryDate) return null;
+
+  const target = new Date(expiryDate);
+  if (Number.isNaN(target.getTime())) return null;
+
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startExpiry = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+  const diffDays = Math.round((startExpiry - startToday) / (1000 * 60 * 60 * 24));
+
+  if (diffDays < 0) {
+    return { color: "red" as const, text: `Hết hạn ${Math.abs(diffDays)} ngày` };
+  }
+  if (diffDays === 0) {
+    return { color: "red" as const, text: "Hết hạn hôm nay" };
+  }
+  if (diffDays <= 3) {
+    return { color: "orange" as const, text: `Còn ${diffDays} ngày` };
+  }
+  return { color: "green" as const, text: `HSD ${target.toLocaleDateString("vi-VN")}` };
+};
+
+export const FridgeItemCard: React.FC<FridgeItemCardProps> = ({
   item,
-  className = "",
-  style,
-  selected,
+  showLocationBadge = false,
   onClick,
-  onEdit,
-  onDelete,
+  onConsume,
 }) => {
+  const locationMeta =
+    FRIDGE_STORAGE_LOCATION_META[item.location] ??
+    FRIDGE_STORAGE_LOCATION_META[StorageLocationEnum.FRIDGE];
+  const expiryMeta = getExpiryMeta(item.expiryDate);
+
+  const name = item.ingredient?.name || "Thực phẩm";
+  const unitName = item.unit?.name || "";
+  const qtyText = `${formatNumber(Number(item.quantity) || 0, 4, ".", ",")} ${unitName}`.trim();
+  const priceNumber = Number(item.price) || 0;
+
   return (
     <Card
       onClick={() => onClick?.(item)}
       className={`
-        rounded-xl border-b-primary/70 border-b-4 cursor-pointer
-        shadow-md hover:shadow-lg transition-all ease-in-out
-        bg-white dark:bg-gray-900
-        ${className}
+        rounded-2xl cursor-pointer transition-all
+        border border-slate-200 dark:border-slate-800
+        bg-white dark:bg-slate-900 hover:shadow-md
+        ${locationMeta.accentClass}
       `}
-      style={style}
-      cover={
-        <div className="flex flex-col relative items-center pt-4 w-full">
-          {/* STATUS */}
-          <div className="absolute top-4 left-3">
-            <div
-              className={`
-                flex items-center gap-2 px-2 py-1 rounded-xl
-                ${
-                  item.isActive
-                    ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
-                    : "bg-red-100 text-red-500 dark:bg-red-900/40 dark:text-red-400"
-                }
-              `}
-            >
-              <div
-                className={`
-                  h-2 w-2 rounded-full
-                  ${item.isActive ? "bg-primary" : "bg-red-500"}
-                `}
-              />
-              {item.isActive ? "Active" : "Inactive"}
-            </div>
-          </div>
-
-          {/* ACTION */}
-          <div className="absolute top-2 right-2">
-            <DropdownAction
-              layout="horizontal"
-              onEdit={onEdit ? () => onEdit(item) : undefined}
-              onDelete={onDelete ? () => onDelete(item) : undefined}
-            />
-          </div>
-
-          {/* NAME */}
-          <h3 className="mt-3 font-semibold text-center line-clamp-1 text-gray-900 dark:text-gray-100">
-            {item.name}
-          </h3>
-        </div>
-      }
+      styles={{ body: { padding: 14 } }}
     >
-      {/* BODY */}
-      <div
-        className="
-          space-y-3 text-sm px-3 py-2 rounded-md
-          bg-slate-50 border border-slate-200
-          dark:bg-gray-800 dark:border-gray-700
-        "
-      >
-        {/* CODE */}
-        <div className="flex items-center gap-2 font-medium text-gray-800 dark:text-gray-200">
-          <span className="font-mono">{item.code}</span>
-          <span className="font-light pl-2 border-l border-slate-400 dark:border-gray-600">
-            Nguyên liệu
-          </span>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="m-0 text-base font-semibold truncate text-slate-900 dark:text-slate-100">
+              {name}
+            </h3>
+            {expiryMeta && (
+              <Tag color={expiryMeta.color} className="m-0 rounded-md">
+                {expiryMeta.text}
+              </Tag>
+            )}
+            {showLocationBadge && (
+              <Tag
+                color={locationMeta.tagColor}
+                className="m-0 rounded-md inline-flex items-center gap-1"
+              >
+                <Icon icon={locationMeta.icon} width={13} />
+                {locationMeta.label}
+              </Tag>
+            )}
+          </div>
+
+          <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 flex-wrap">
+            <span className="font-medium text-slate-700 dark:text-slate-200">{qtyText}</span>
+            {priceNumber > 0 && <span>{formatNumber(priceNumber, 0, ".", ",")} đ</span>}
+            {item.shoppingListItemId && (
+              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                <Icon icon="solar:cart-check-linear" width={14} />
+                Từ đi chợ
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div
+          className="flex items-center gap-1.5 shrink-0"
+          onClick={(e) => e.stopPropagation()}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          {onConsume && (
+            <button
+              type="button"
+              onClick={() => onConsume(item)}
+              className="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 hover:bg-emerald-100"
+            >
+              Dùng
+            </button>
+          )}
+          <Icon
+            icon="solar:alt-arrow-right-linear"
+            width={18}
+            className="text-slate-400 dark:text-slate-500"
+          />
         </div>
       </div>
     </Card>
-  );
-};
-
-interface FridgeItemCardProps {
-  item: FridgeItem;
-  className?: string;
-  style?: React.CSSProperties;
-
-  selected?: boolean;
-
-  onClick?: (item: FridgeItem, event?: React.MouseEvent) => void;
-
-  onEdit?: (item: FridgeItem) => void;
-  onDelete?: (item: FridgeItem) => void;
-}
-
-export const FridgeItemCardLite: React.FC<FridgeItemCardProps> = ({
-  item,
-  className = "",
-  style,
-  selected,
-  onClick,
-  onEdit,
-  onDelete,
-}) => {
-  return (
-    <div
-      onClick={() => onClick?.(item)}
-      className={`
-        flex justify-between gap-2 w-full px-3 py-2 rounded-lg border cursor-pointer text-sm min-h-16
-        transition-all duration-300 hover:shadow-md group relative
-        ${className}
-        ${
-          selected ? "bg-blue-50 border-blue-200" : "bg-white border-gray-200 hover:border-blue-200"
-        }
-      `}
-      style={style}
-    >
-      {/* LEFT */}
-      <div className="flex items-center gap-4">
-        <div className="flex flex-col">
-          <span className="bg-primary/20 w-fit px-2 py-px text-primary rounded-md">
-            {item.code}
-          </span>
-
-          <span
-            className="font-medium text-gray-900 group-hover:text-blue-600 line-clamp-1"
-            title={item.name}
-          >
-            {item.name}
-          </span>
-        </div>
-      </div>
-
-      {/* RIGHT */}
-      <div className="flex flex-col items-end justify-between">
-        <div className={`text-xs font-medium ${item.isActive ? "text-green-600" : "text-red-500"}`}>
-          {item.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
-        </div>
-      </div>
-
-      <ActionButtons
-        onEdit={onEdit ? () => onEdit(item) : undefined}
-        onDelete={onDelete ? () => onDelete(item) : undefined}
-      />
-    </div>
   );
 };

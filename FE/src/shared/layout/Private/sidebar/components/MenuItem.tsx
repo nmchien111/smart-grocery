@@ -51,7 +51,7 @@ export const SideBarMenuItems = (): MenuItem[] => {
     {
       key: privateRoutesName.dashboard,
       icon: <HomeIcon />,
-      label: <Link to={privateRoutesName.dashboard}> </Link>,
+      label: <Link to={privateRoutesName.dashboard}> Trang chủ </Link>,
     },
 
     checkAnyModule(permissions, ["ingredient", "fridgeItem"]) && {
@@ -69,7 +69,11 @@ export const SideBarMenuItems = (): MenuItem[] => {
         },
         checkModule(permissions, "fridgeItem") && {
           key: privateRoutesName.inventories.fridgeItem,
-          label: <Link to={privateRoutesName.inventories.fridgeItem}>{tr("Tồn kho", "Fridge Items")}</Link>,
+          label: (
+            <Link to={privateRoutesName.inventories.fridgeItem}>
+              {tr("Tồn kho", "Fridge Items")}
+            </Link>
+          ),
         },
       ],
     },

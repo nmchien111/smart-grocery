@@ -4,45 +4,55 @@ import { Dropdown, MenuProps } from "antd";
 import { sideBarMenuItem } from "@/shared/layout/Private/sidebar/components/MenuItem";
 import { privateRoutesName } from "@/shared/constants/routerName";
 import { Icon } from "@iconify/react";
+import { useGlobalData } from "@/shared/hooks/useGlobalData";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
+import { checkPermission } from "@/shared/utils/permission.util";
 
-const isActivePath = (paths: string | string[]): boolean => {
-  const currentPath = window.location.pathname;
-  // console.log({ currentPath, paths });
-  if (paths === privateRoutesName.dashboard) {
-    return currentPath === privateRoutesName.dashboard;
-  }
-
-  // Nếu paths là mảng, kiểm tra tất cả các đường link trong mảng
-  if (Array.isArray(paths)) {
-    if (paths.includes(privateRoutesName.dashboard)) {
-      return paths.includes(currentPath);
-    }
-    return paths.some((path) => currentPath.includes(path));
-  }
-
-  // Nếu paths chỉ là một chuỗi, kiểm tra trực tiếp
-  return currentPath.includes(paths);
-};
+const isActivePath = (currentPath: string, path: string): boolean =>
+  path === privateRoutesName.dashboard
+    ? currentPath === path
+    : currentPath === path || currentPath.startsWith(`${path}/`);
 
 const MobileTabMenu: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { permissions } = useGlobalData();
+  const { language } = useLanguage();
   const menuItems = sideBarMenuItem();
-  // Tách tab phẳng
-  const allFlatTabs = menuItems.filter((item: any) => !item.children);
-  const flatTabs = allFlatTabs.slice(0, 4); // chỉ lấy 4 tab
-  const overflowTabs = allFlatTabs.slice(4); // phần dư
+  const tabs = [
+    { key: privateRoutesName.dashboard, label: language === "en" ? "Home" : "Trang chủ", icon: "solar:home-2-linear", visible: true },
+    {
+      key: privateRoutesName.inventories.fridgeItem,
+      label: language === "en" ? "Fridge" : "Tủ lạnh",
+      icon: "solar:fridge-linear",
+      visible: checkPermission(permissions, "fridgeItem", "read"),
+    },
+    {
+      key: privateRoutesName.inventories.shoppingList,
+      label: language === "en" ? "Shopping" : "Mua sắm",
+      icon: "solar:cart-large-2-linear",
+      visible: checkPermission(permissions, "shoppingList", "read"),
+    },
+    {
+      key: privateRoutesName.household,
+      label: language === "en" ? "Family" : "Gia đình",
+      icon: "solar:users-group-rounded-linear",
+      visible: true,
+    },
+  ];
+  const flatTabs = tabs.filter((tab) => tab.visible);
+  const tabKeys = new Set(tabs.map((tab) => tab.key));
 
-  // Gộp các nhóm và tab dư vào "Khác"
   const otherItems = [
-    ...overflowTabs.map((tab: any) => ({
+    ...menuItems.filter((item: any) => item && !item.children).map((tab: any) => ({
       key: tab.key,
       label: (tab.label as any)?.props?.children ?? tab.key,
     })),
     ...menuItems.flatMap((item) => (item && "children" in item ? item.children || [] : [])),
-    { key: privateRoutesName.setting, label: "Cài đặt" },
-    { key: privateRoutesName.household, label: "Hộ gia đình" },
-  ].filter(Boolean);
+    { key: privateRoutesName.setting, label: language === "en" ? "Settings" : "Cài đặt" },
+  ].filter((item): item is NonNullable<typeof item> =>
+    !!item && "key" in item && item.key != null && !tabKeys.has(String(item.key)),
+  );
 
   const setupMenu: MenuProps = {
     items: otherItems,
@@ -50,9 +60,9 @@ const MobileTabMenu: React.FC = () => {
   };
 
   const isActivePathCategories = () =>
-    otherItems.some((child: any) => location.pathname.startsWith(child.key.toString()));
+    otherItems.some((child) => isActivePath(location.pathname, String(child.key)));
 
-  const activeTab = flatTabs.findIndex((tab: any) => isActivePath(tab.key));
+  const activeTab = flatTabs.findIndex((tab) => isActivePath(location.pathname, tab.key));
   const activeIndex =
     activeTab !== -1 ? activeTab : isActivePathCategories() ? flatTabs.length : -1;
   const tabCount = flatTabs.length + (otherItems.length > 0 ? 1 : 0);
@@ -71,21 +81,21 @@ const MobileTabMenu: React.FC = () => {
           />
         )}
 
-        {flatTabs.map((tab: any) => (
+        {flatTabs.map((tab) => (
           <button
             type="button"
             key={tab.key}
-            onClick={() => navigate(tab.key.toString())}
-            aria-current={isActivePath(tab.key) ? "page" : undefined}
+            onClick={() => navigate(tab.key)}
+            aria-current={isActivePath(location.pathname, tab.key) ? "page" : undefined}
             className={`flex-1 flex flex-col items-center text-xs z-10 transition-all ease-in-out duration-500 ${
-              isActivePath(tab.key) ? "text-white font-normal" : "text-gray-500"
+              isActivePath(location.pathname, tab.key) ? "text-white font-normal" : "text-gray-500"
             }`}
           >
             <span className="flex h-[25px] w-[25px] items-center justify-center [&>svg]:h-full [&>svg]:w-full">
-              {tab.icon}
+              <Icon icon={tab.icon} width={25} height={25} />
             </span>
             <span className="h-[16px] leading-none">
-              {(tab.label as any)?.props?.children ?? tab.key}
+              {tab.label}
             </span>
           </button>
         ))}
@@ -99,7 +109,7 @@ const MobileTabMenu: React.FC = () => {
               } cursor-pointer`}
             >
               <Icon icon="bx:category" height="25" />
-              <span className="h-[16px] leading-none"></span>
+              <span className="h-[16px] leading-none">{language === "en" ? "More" : "Khác"}</span>
             </button>
           </Dropdown>
         )}

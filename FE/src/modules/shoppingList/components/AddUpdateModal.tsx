@@ -16,7 +16,6 @@ interface AddUpdateShoppingListModalProps extends AddUpdateModalProps<ShoppingLi
 const STATUS_OPTIONS = [
   { value: ShoppingListStatusEnum.OPEN, label: "Đang mở" },
   { value: ShoppingListStatusEnum.PARTIAL, label: "Đang mua dở" },
-  { value: ShoppingListStatusEnum.COMPLETED, label: "Đã hoàn tất" },
 ];
 
 type ShoppingListFormValues = {

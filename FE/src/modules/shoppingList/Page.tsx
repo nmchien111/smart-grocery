@@ -5,7 +5,8 @@ import { SearchInput } from "@/shared/components/input";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { useHouseholdStore } from "@/modules/household/household.store";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
-import { ShoppingList, ShoppingListItem } from "./shoppingList.model";
+import { ShoppingList } from "./shoppingList.model";
+import { ShoppingListStatusEnum } from "@/shared/constants/enum";
 import { useShoppingListStore } from "./shoppingList.store";
 import {
   AddUpdateShoppingListModal,
@@ -14,7 +15,7 @@ import {
 } from "./components";
 
 export const ShoppingListPage: React.FC = () => {
-  const { modal, message } = App.useApp();
+  const { modal } = App.useApp();
   const { ownHousehold } = useHouseholdStore();
   const { currentHousehold } = useGlobalData();
   const activeHouseholdId = currentHousehold?.id ?? ownHousehold?.id;
@@ -91,23 +92,6 @@ export const ShoppingListPage: React.FC = () => {
       }
     : undefined;
 
-  // Placeholder cho bước tiếp theo: nối API/store của ShoppingListItem
-  const handleTogglePurchased = (item: ShoppingListItem) => {
-    message.info(`Đổi trạng thái mua: ${item.ingredient?.name || item.id}`);
-  };
-
-  const handleAddItem = () => {
-    message.info("Mở modal thêm món vào danh sách (bước tiếp theo)");
-  };
-
-  const handleEditItem = (item: ShoppingListItem) => {
-    message.info(`Sửa món: ${item.ingredient?.name || item.id}`);
-  };
-
-  const handleImportToFridge = () => {
-    message.info("Nhập các món đã mua vào tủ lạnh (bước tiếp theo)");
-  };
-
   return (
     <div className="min-h-full w-full bg-slate-50 dark:bg-slate-950 pb-24 px-3 pt-3 space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -170,8 +154,8 @@ export const ShoppingListPage: React.FC = () => {
                 item={list}
                 selected={selectedListId === list.id}
                 onClick={handleSelectList}
-                onEdit={handleOpenUpdate}
-                onDelete={handleDelete}
+                onEdit={list.status === ShoppingListStatusEnum.COMPLETED ? undefined : handleOpenUpdate}
+                onDelete={list.status === ShoppingListStatusEnum.COMPLETED ? undefined : handleDelete}
               />
             ))}
             {pagination?.totalRecords && pagination.totalRecords > data.length ? (
@@ -193,13 +177,10 @@ export const ShoppingListPage: React.FC = () => {
         ))}
 
       <ShoppingListDetailDrawer
+        key={selectedListId ?? "no-list"}
         open={!!selectedListId}
         list={selectedList}
         onClose={handleCloseDrawer}
-        onTogglePurchased={handleTogglePurchased}
-        onAddItem={handleAddItem}
-        onEditItem={handleEditItem}
-        onImportToFridge={handleImportToFridge}
       />
 
       <AddUpdateShoppingListModal

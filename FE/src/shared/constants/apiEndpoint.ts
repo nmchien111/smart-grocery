@@ -175,20 +175,27 @@ export const apiEndpoint = {
 
   shoppingList: {
     base: "/shopping-list",
+    item: "/shopping-list-item",
+    items: (listId: string) => `/shopping-list/${encodeURIComponent(listId)}/items`,
   },
+
   fridgeItem: {
     base: "/fridge-item",
   },
+
   recipe: {
     base: "/recipe",
   },
+
   mealPlan: {
     base: "/meal-plan",
   },
+
   report: {
     base: "/report",
     summary: "/report/summary",
   },
+
   ai: {
     suggestRecipes: "/ai/suggest-recipes",
   },

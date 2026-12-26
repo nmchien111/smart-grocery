@@ -1,4 +1,3 @@
-import { AddUpdateAreaPage, AreaPage } from "@/modules/area";
 import { DashboardPage } from "@/modules/dashboard";
 import { UnavailablePage } from "@/shared/pages/Private/UnavailablePage";
 import { ItemPage } from "@/modules/item";
@@ -7,6 +6,9 @@ import { RolePage } from "@/modules/role";
 import { StorePage } from "@/modules/store";
 import { SettingPage, UserPage } from "@/modules/user";
 import { HouseholdPage } from "@/modules/household/HouseholdPage";
+import { IngredientPage } from "@/modules/ingredient";
+import { ShoppingListPage } from "@/modules/shoppingList/Page";
+import { FridgeItemPage } from "@/modules/fridgeItem";
 
 export const desktopPage = {
   DashboardPage,
@@ -14,13 +16,11 @@ export const desktopPage = {
   SettingPage,
   RolePage,
   StorePage,
-  AreaPage,
-  AddUpdateAreaPage,
 
   ModifierGroupPage,
-  IngredientPage: UnavailablePage,
-  ShoppingListPage: UnavailablePage,
-  FridgeItemPage: UnavailablePage,
+  IngredientPage: IngredientPage,
+  ShoppingListPage: ShoppingListPage,
+  FridgeItemPage: FridgeItemPage,
   RecipePage: UnavailablePage,
   MealPlanPage: UnavailablePage,
   ReportPage: UnavailablePage,
