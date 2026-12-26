@@ -1,24 +1,50 @@
-import ActionButtons from "@/shared/components/button/ActionButtons";
-import { ShoppingList } from "../shoppingList.model";
-import { getMainImage } from "@/shared/utils/file.util";
-import { getFullAddress } from "@/shared/utils/common.util";
-import { Card } from "antd";
-import DropdownAction from "@/shared/components/dropdown/ActionMenu";
-import { EnvelopeIcon, PhoneIcon, UserIcon } from "@heroicons/react/24/outline";
+import React from "react";
+import { Card, Progress, Tag } from "antd";
 import { Icon } from "@iconify/react";
+import DropdownAction from "@/shared/components/dropdown/ActionMenu";
+import ActionButtons from "@/shared/components/button/ActionButtons";
+import { ShoppingListStatusEnum } from "@/shared/constants/enum";
+import { ShoppingList } from "../shoppingList.model";
 
-interface ShoppingListCardProps {
+export interface ShoppingListCardProps {
   item: ShoppingList;
   className?: string;
   style?: React.CSSProperties;
-
   selected?: boolean;
-
   onClick?: (item: ShoppingList, event?: React.MouseEvent) => void;
-
   onEdit?: (item: ShoppingList) => void;
   onDelete?: (item: ShoppingList) => void;
 }
+
+const getStatusMeta = (status: ShoppingListStatusEnum) => {
+  switch (status) {
+    case ShoppingListStatusEnum.COMPLETED:
+      return { color: "green" as const, label: "Đã hoàn tất" };
+    case ShoppingListStatusEnum.PARTIAL:
+      return { color: "orange" as const, label: "Đang mua dở" };
+    case ShoppingListStatusEnum.OPEN:
+    default:
+      return { color: "processing" as const, label: "Đang mở" };
+  }
+};
+
+const getItemProgress = (item: ShoppingList) => {
+  const hasStats =
+    typeof item.totalItemsCount === "number" ||
+    typeof item.checkedCount === "number" ||
+    Array.isArray(item.shoppingListItems);
+
+  if (!hasStats) {
+    return null;
+  }
+
+  const total = item.totalItemsCount ?? item.shoppingListItems?.length ?? 0;
+  const checked =
+    item.checkedCount ?? item.shoppingListItems?.filter((i) => i.isPurchased).length ?? 0;
+  const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+
+  return { total, checked, percent };
+};
 
 export const ShoppingListCardBase: React.FC<ShoppingListCardProps> = ({
   item,
@@ -29,88 +55,82 @@ export const ShoppingListCardBase: React.FC<ShoppingListCardProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const statusMeta = getStatusMeta(item.status);
+  const progress = getItemProgress(item);
+
   return (
     <Card
-      onClick={() => onClick?.(item)}
+      onClick={(e) => onClick?.(item, e)}
       className={`
-        rounded-xl border-b-primary/70 border-b-4 cursor-pointer
-        shadow-md hover:shadow-lg transition-all ease-in-out
-        bg-white dark:bg-gray-900
+        rounded-2xl cursor-pointer transition-all
+        border border-slate-200 dark:border-slate-800
+        bg-white dark:bg-slate-900 hover:shadow-md
+        ${selected ? "ring-2 ring-primary border-primary/50" : ""}
         ${className}
       `}
       style={style}
-      cover={
-        <div className="flex flex-col relative items-center pt-4 w-full">
-          {/* STATUS */}
-          <div className="absolute top-4 left-3">
-            <div
-              className={`
-                flex items-center gap-2 px-2 py-1 rounded-xl
-                ${
-                  item.isActive
-                    ? "bg-primary/10 text-primary dark:bg-primary/20 dark:text-primary"
-                    : "bg-red-100 text-red-500 dark:bg-red-900/40 dark:text-red-400"
-                }
-              `}
-            >
-              <div
-                className={`
-                  h-2 w-2 rounded-full
-                  ${item.isActive ? "bg-primary" : "bg-red-500"}
-                `}
-              />
-              {item.isActive ? "Active" : "Inactive"}
+      styles={{ body: { padding: 14 } }}
+    >
+      <div className="space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="m-0 text-base font-semibold truncate text-slate-900 dark:text-slate-100">
+                {item.name}
+              </h3>
+              <Tag color={statusMeta.color} className="m-0 rounded-md">
+                {statusMeta.label}
+              </Tag>
             </div>
+            {item.description && (
+              <p className="m-0 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
+                {item.description}
+              </p>
+            )}
           </div>
 
-          {/* ACTION */}
-          <div className="absolute top-2 right-2">
+          <div
+            className="shrink-0"
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
+          >
             <DropdownAction
               layout="horizontal"
               onEdit={onEdit ? () => onEdit(item) : undefined}
               onDelete={onDelete ? () => onDelete(item) : undefined}
             />
           </div>
+        </div>
 
-          {/* NAME */}
-          <h3 className="mt-3 font-semibold text-center line-clamp-1 text-gray-900 dark:text-gray-100">
-            {item.name}
-          </h3>
-        </div>
-      }
-    >
-      {/* BODY */}
-      <div
-        className="
-          space-y-3 text-sm px-3 py-2 rounded-md
-          bg-slate-50 border border-slate-200
-          dark:bg-gray-800 dark:border-gray-700
-        "
-      >
-        {/* CODE */}
-        <div className="flex items-center gap-2 font-medium text-gray-800 dark:text-gray-200">
-          <span className="font-mono">{item.code}</span>
-          <span className="font-light pl-2 border-l border-slate-400 dark:border-gray-600">
-            Nguyên liệu
-          </span>
-        </div>
+        {progress ? (
+          <div className="space-y-1 pt-0.5">
+            <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <Icon icon="solar:cart-check-linear" width={15} />
+                {progress.checked}/{progress.total} món đã mua
+              </span>
+              <span>{progress.percent}%</span>
+            </div>
+            <Progress
+              percent={progress.percent}
+              showInfo={false}
+              size="small"
+              strokeColor={statusMeta.color === "green" ? "#16a34a" : undefined}
+            />
+          </div>
+        ) : (
+          <div className="flex items-center justify-between pt-0.5 text-xs text-slate-400 dark:text-slate-500">
+            <span className="inline-flex items-center gap-1">
+              <Icon icon="solar:list-check-linear" width={15} />
+              Chạm để xem chi tiết
+            </span>
+            <Icon icon="solar:alt-arrow-right-linear" width={14} />
+          </div>
+        )}
       </div>
     </Card>
   );
 };
-
-interface ShoppingListCardProps {
-  item: ShoppingList;
-  className?: string;
-  style?: React.CSSProperties;
-
-  selected?: boolean;
-
-  onClick?: (item: ShoppingList, event?: React.MouseEvent) => void;
-
-  onEdit?: (item: ShoppingList) => void;
-  onDelete?: (item: ShoppingList) => void;
-}
 
 export const ShoppingListCardLite: React.FC<ShoppingListCardProps> = ({
   item,
@@ -121,46 +141,55 @@ export const ShoppingListCardLite: React.FC<ShoppingListCardProps> = ({
   onEdit,
   onDelete,
 }) => {
+  const statusMeta = getStatusMeta(item.status);
+  const progress = getItemProgress(item);
+
   return (
     <div
-      onClick={() => onClick?.(item)}
+      onClick={(e) => onClick?.(item, e)}
       className={`
-        flex justify-between gap-2 w-full px-3 py-2 rounded-lg border cursor-pointer text-sm min-h-16
-        transition-all duration-300 hover:shadow-md group relative
-        ${className}
+        flex items-center justify-between gap-3 w-full px-3.5 py-2.5 rounded-xl border
+        cursor-pointer text-sm transition-all hover:shadow-sm
         ${
-          selected ? "bg-blue-50 border-blue-200" : "bg-white border-gray-200 hover:border-blue-200"
+          selected
+            ? "bg-primary/5 border-primary/40 dark:bg-primary/10"
+            : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-primary/40"
         }
+        ${className}
       `}
       style={style}
     >
-      {/* LEFT */}
-      <div className="flex items-center gap-4">
-        <div className="flex flex-col">
-          <span className="bg-primary/20 w-fit px-2 py-px text-primary rounded-md">
-            {item.code}
-          </span>
-
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <div className="flex items-center gap-2">
           <span
-            className="font-medium text-gray-900 group-hover:text-blue-600 line-clamp-1"
+            className="font-medium text-slate-900 dark:text-slate-100 truncate"
             title={item.name}
           >
             {item.name}
           </span>
+          <Tag color={statusMeta.color} className="m-0 text-[11px]">
+            {statusMeta.label}
+          </Tag>
         </div>
+        {progress ? (
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            {progress.checked}/{progress.total} món đã mua
+          </div>
+        ) : (
+          <div className="text-xs text-slate-400 dark:text-slate-500">Chạm để xem chi tiết</div>
+        )}
       </div>
 
-      {/* RIGHT */}
-      <div className="flex flex-col items-end justify-between">
-        <div className={`text-xs font-medium ${item.isActive ? "text-green-600" : "text-red-500"}`}>
-          {item.isActive ? "Đang hoạt động" : "Ngừng hoạt động"}
-        </div>
+      <div
+        className="shrink-0"
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+      >
+        <ActionButtons
+          onEdit={onEdit ? () => onEdit(item) : undefined}
+          onDelete={onDelete ? () => onDelete(item) : undefined}
+        />
       </div>
-
-      <ActionButtons
-        onEdit={onEdit ? () => onEdit(item) : undefined}
-        onDelete={onDelete ? () => onDelete(item) : undefined}
-      />
     </div>
   );
 };

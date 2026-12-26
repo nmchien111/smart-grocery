@@ -1,36 +1,85 @@
 import { Entity } from "@/shared/base/entity";
+import { ShoppingListStatusEnum } from "@/shared/constants/enum";
 import { ApiRequestQuery } from "@/shared/interfaces/api";
 import { Attribute } from "../attribute";
 
 export interface ShoppingListQuery extends ApiRequestQuery {
-  moreQuery?: any;
+  householdId?: string;
+  status?: ShoppingListStatusEnum;
+  moreQuery?: Record<string, unknown>;
 }
 
-export interface ExtraUnit extends Entity {
+export interface ShoppingListItemQuery extends ApiRequestQuery {
+  shoppingListId?: string;
+  isPurchased?: boolean;
+}
+
+export interface HouseholdSummary {
+  id: string;
+  name: string;
+  code?: string | null;
+  status?: string;
+}
+
+export interface IngredientSummary {
+  id: string;
+  name: string;
+  baseUnitId?: string | null;
+  categoryId?: string | null;
+}
+
+export interface ShoppingListItem extends Entity {
   shoppingListId: string;
-  shoppingList: ShoppingList | null;
-
+  ingredientId: string;
   unitId: string;
-  unit: Attribute | null;
+  quantity: number | string;
+  totalPrice: number | string;
+  isPurchased: boolean;
 
-  conversionRate: number;
-
-  defaultCostPerUnit: number;
+  ingredient?: IngredientSummary | null;
+  unit?: Attribute | null;
 }
 
 export interface ShoppingList extends Entity {
   name: string;
+  description: string;
+  status: ShoppingListStatusEnum;
+  householdId: string;
 
-  categoryId: string | null;
+  houseHold?: HouseholdSummary | null;
+  shoppingListItems?: ShoppingListItem[];
 
-  defaultUnitId: string;
+  // Tùy chọn phục vụ hiển thị nhanh ở UI (nếu BE/store tổng hợp)
+  checkedCount?: number;
+  totalItemsCount?: number;
+}
 
-  defaultShelfLifeDays: number | null;
-  storageTip: string | null;
+export interface CreateShoppingListPayload {
+  householdId: string;
+  name: string;
+  description?: string;
+  status?: ShoppingListStatusEnum;
+}
 
-  isVerified: boolean;
+export interface UpdateShoppingListPayload {
+  name?: string;
+  description?: string;
+  status?: ShoppingListStatusEnum;
+}
 
-  category?: Attribute | null;
+export interface CreateShoppingListItemPayload {
+  shoppingListId: string;
+  ingredientId: string;
+  unitId: string;
+  quantity: number;
+  totalPrice?: number;
+  isPurchased?: boolean;
+}
 
-  // defaultUnit?: Unit;
+export interface UpdateShoppingListItemPayload {
+  ingredientId?: string;
+  unitId?: string;
+  quantity?: number;
+  totalPrice?: number;
+  isPurchased?: boolean;
 }
