@@ -10,9 +10,11 @@ import {
   setTotalUnread,
   setInfo,
   setIsMobile,
+  setCurrentHousehold,
 } from "@/shared/stores/global.slice";
 import { ThemeMode } from "@/shared/interfaces/common";
 import { UserInfo } from "../interfaces/auth";
+import { Household } from "@/modules/household/household.model";
 
 export const useGlobalData = () => {
   const dispatch = useDispatch();
@@ -28,7 +30,7 @@ export const useGlobalData = () => {
     customTitle,
     themeMode,
     filter,
-    currentStore,
+    currentHousehold,
   } = useSelector((state: RootState) => state.Global, shallowEqual);
 
   const handleSetIsMobile = (isMobile: boolean) => {
@@ -54,15 +56,23 @@ export const useGlobalData = () => {
   const handleSetInfo = (data?: UserInfo | null) => {
     dispatch(setInfo(data));
   };
+
+  const handleSetCurrentHousehold = (household: Household | null) => {
+    dispatch(setCurrentHousehold(household));
+  };
+
   const handleSetHorizontal = (isHorizontal: boolean) => {
     dispatch(setHorizontal(isHorizontal));
   };
+
   const handleSetCollapsed = (isCollapsed: boolean) => {
     dispatch(setCollapsed(isCollapsed));
   };
+
   const handleSetDrawerOpen = (isOpen: boolean) => {
     dispatch(setDrawerOpen(isOpen));
   };
+
   const handleSetThemeMode = (mode: ThemeMode) => {
     dispatch(setThemeMode(mode));
   };
@@ -79,13 +89,14 @@ export const useGlobalData = () => {
     customTitle,
     themeMode,
     filter,
-    currentStore,
+    currentHousehold,
     handleSetIsMobile,
     handleSetTotalUnread,
     handleSetCustomTitle,
     handleSetFilter,
     handleClearFilter,
     handleSetInfo,
+    handleSetCurrentHousehold,
     handleSetHorizontal,
     handleSetCollapsed,
     handleSetThemeMode,
