@@ -3,8 +3,21 @@ import { useIngredientStore } from "./ingredient.store";
 import { App } from "antd";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { Ingredient } from "./ingredient.model";
-import { AddUpdateIngredientModal, IngredientTable } from "./components";
+import {
+  AddUpdateIngredientModal,
+  IngredientDetailModal,
+  IngredientTable,
+} from "./components";
 import { SearchInput } from "@/shared/components/input";
+import { checkSelection } from "@/shared/utils/common.util";
+
+const isIngredientRecord = (record: unknown): record is Ingredient =>
+  typeof record === "object" &&
+  record !== null &&
+  "id" in record &&
+  typeof record.id === "string" &&
+  "name" in record &&
+  typeof record.name === "string";
 
 export const IngredientPage: React.FC = () => {
   const { modal } = App.useApp();
@@ -18,6 +31,8 @@ export const IngredientPage: React.FC = () => {
 
     open,
     setOpen,
+    openDetail,
+    setOpenDetail,
     rowData,
     setRowData,
 
@@ -50,6 +65,11 @@ export const IngredientPage: React.FC = () => {
       }
     : undefined;
 
+  const handleOpenDetail = (record: Ingredient) => {
+    setRowData(record);
+    setOpenDetail(true);
+  };
+
   const handleDelete = remove
     ? (record: Ingredient) => {
         modal.confirm({
@@ -79,6 +99,12 @@ export const IngredientPage: React.FC = () => {
           pagination={pagination}
           onEdit={handleOpenUpdate}
           onDelete={handleDelete}
+          onRow={(record) => ({
+            onClick: () => {
+              if (!isIngredientRecord(record) || checkSelection()) return;
+              handleOpenDetail(record);
+            },
+          })}
         />
       </div>
       <AddUpdateIngredientModal
@@ -88,6 +114,11 @@ export const IngredientPage: React.FC = () => {
         editData={rowData}
         onAdd={create}
         onEdit={update}
+        onClose={pageAction.handleClose}
+      />
+      <IngredientDetailModal
+        data={rowData}
+        open={openDetail}
         onClose={pageAction.handleClose}
       />
     </div>

@@ -1,25 +1,14 @@
 import React, { useEffect } from "react";
-import { Input, Modal, Form, Row, Col, Button } from "antd";
-import { FormProps } from "antd/lib";
+import { Alert, Button, Col, Form, Input, InputNumber, Modal, Row } from "antd";
+import { PlusOutlined, DeleteOutlined } from "@ant-design/icons";
+import { AttributeManagerSelect } from "@/modules/attribute";
 import { AddUpdateModalProps } from "@/shared/interfaces/common";
-import { Ingredient } from "../ingredient.model";
-import { randomId } from "@/shared/utils/common.util";
-import { setFormCode, setFormErrors } from "@/shared/utils/form.util";
-import Label from "@/shared/components/display/Label";
-import SubmitButton from "@/shared/components/button/SubmitButton";
-import { CLASSNAME } from "@/shared/constants/ui";
-import Title from "@/shared/components/display/Title";
-import {
-  Attribute,
-  AttributeManagerMultipleSelect,
-  AttributeManagerSelect,
-} from "@/modules/attribute";
 import { AttributeTypeEnum } from "@/shared/constants/enum";
-import { InputMoney, InputQuantity } from "@/shared/components/input";
-import { useGlobalData } from "@/shared/hooks/useGlobalData";
-import { useAutoResetItem } from "@/shared/hooks/useAutoResetItem";
-import { MagnifyingGlassIcon, TrashIcon } from "@heroicons/react/24/outline";
-import { collectIngredientUnit } from "../ingredient.util";
+import { randomId } from "@/shared/utils/common.util";
+import { setFormErrors } from "@/shared/utils/form.util";
+import SubmitButton from "@/shared/components/button/SubmitButton";
+import Title from "@/shared/components/display/Title";
+import { Ingredient } from "../ingredient.model";
 
 export const AddUpdateIngredientModal: React.FC<AddUpdateModalProps<Ingredient>> = ({
   open,
@@ -31,270 +20,200 @@ export const AddUpdateIngredientModal: React.FC<AddUpdateModalProps<Ingredient>>
   onClose,
 }) => {
   const [form] = Form.useForm<Ingredient>();
-  const id = editData?.id || randomId();
   const baseUnit = Form.useWatch("baseUnit", form);
-  const { currentStore } = useGlobalData();
-
-  const formValue = Form.useWatch([], form);
-  const [defaultExtraUnit, setDefaultExtraUnit] = useAutoResetItem<Attribute>();
-
-  const isSingleStore = !!currentStore;
+  const category = Form.useWatch("category", form);
+  const units = Form.useWatch("units", form) || [];
 
   useEffect(() => {
-    if (!errors) return;
-    setFormErrors(form, errors);
+    if (errors) setFormErrors(form, errors);
   }, [errors, form]);
 
-  const onFinish: FormProps<Ingredient>["onFinish"] = async (values: Ingredient) => {
-    const formattedData = {
-      ...values,
-      id,
-      tempId: id,
-    };
-
-    if (editData) {
-      onEdit?.(formattedData);
-    } else {
-      onAdd?.(formattedData);
-    }
+  const handleCancel = () => {
+    onClose();
+    form.resetFields();
   };
 
-  const handleCancel = () => {
-    onClose?.();
-    form.resetFields();
+  const handleFinish = (values: Ingredient) => {
+    const id = editData?.id || randomId();
+    const payload = {
+      ...values,
+      id,
+      units: (values.units || []).map(({ id: unitId, unitId: attributeId, conversionRate }) => ({
+        ...(unitId ? { id: unitId } : {}),
+        unitId: attributeId,
+        conversionRate,
+      })),
+    };
+    if (editData) onEdit?.(payload);
+    else onAdd?.(payload);
   };
 
   return (
     <Modal
-      title={editData ? "Chỉnh sửa thông tin nguyên liệu" : "Thêm nguyên liệu"}
+      title={editData ? "Chỉnh sửa nguyên liệu" : "Thêm nguyên liệu"}
       open={open}
       onCancel={handleCancel}
       footer={null}
       maskClosable={false}
       centered
-      width={"640px"}
-      afterOpenChange={(open) => {
-        if (!open) {
-          form.resetFields();
-          return;
-        }
-        if (!editData) {
-          setFormCode({ form, type: "ingredient", field: "code" });
-          return;
-        }
-        form.setFieldsValue(editData);
+      width={720}
+      style={{ maxWidth: "calc(100vw - 32px)" }}
+      afterOpenChange={(isOpen) => {
+        form.resetFields();
+        if (isOpen && editData) form.setFieldsValue(editData);
       }}
       destroyOnClose
-      className="full-screen-modal"
     >
       <Form
         layout="vertical"
-        className="flex flex-col gap-4 h-full overflow-y-auto scrollbar-hide"
+        className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto px-1"
         form={form}
-        onFinish={onFinish}
-        initialValues={{
-          initialStocks: !editData && isSingleStore ? [{ storeId: currentStore?.id }] : undefined,
-        }}
+        onFinish={handleFinish}
       >
-        <div className="flex flex-col gap-2">
+        <section className="rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:p-5">
           <Title content="Thông tin nguyên liệu" />
-          <Row gutter={[32, 0]}>
-            <Col span={12}>
-              <Form.Item
-                name="code"
-                label={<Label title="Mã nguyên liệu" required />}
-                rules={[
-                  {
-                    required: true,
-                    message: "Vui lòng nhập mã nguyên liệu",
-                  },
-                ]}
-                className="w-full z-0"
-              >
-                <Input
-                  placeholder="Nhập mã nguyên liệu"
-                  className={`${CLASSNAME.inputHeight} w-full`}
-                />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
+          <Row gutter={[16, 0]} className="mt-4">
+            <Col xs={24} sm={12}>
               <Form.Item
                 name="name"
-                label={<Label title="Tên nguyên liệu" required />}
+                label="Tên nguyên liệu"
                 rules={[
-                  {
-                    required: true,
-                    message: "Vui lòng nhập tên nguyên liệu",
-                  },
+                  { required: true, whitespace: true, message: "Vui lòng nhập tên nguyên liệu" },
+                  { max: 150, message: "Tên nguyên liệu tối đa 150 ký tự" },
                 ]}
               >
-                <Input
-                  placeholder="Nhập tên nguyên liệu"
-                  className={`${CLASSNAME.inputHeight} w-full`}
-                />
+                <Input placeholder="Ví dụ: Trứng gà" maxLength={150} className="h-9" />
               </Form.Item>
             </Col>
-            <Col span={12}>
+            <Col xs={24} sm={12}>
               <Form.Item name="baseUnit" hidden />
               <Form.Item
                 name="baseUnitId"
-                label={<Label title="Đơn vị tính" required />}
+                label="Đơn vị cơ sở"
+                extra={editData ? "Đơn vị cơ sở không thể thay đổi sau khi tạo." : undefined}
                 rules={[
+                  { required: true, message: "Vui lòng chọn đơn vị cơ sở" },
                   {
-                    required: true,
-                    message: "Vui lòng chọn đơn vị tính",
+                    validator: (_, value) =>
+                      units.some((unit) => unit?.unitId === value)
+                        ? Promise.reject(new Error("Đơn vị cơ sở không được trùng đơn vị quy đổi"))
+                        : Promise.resolve(),
                   },
                 ]}
               >
                 <AttributeManagerSelect
                   type={AttributeTypeEnum.UNIT}
                   defaultData={baseUnit}
-                  onChangeData={(data) => {
-                    form.setFieldValue("baseUnit", data);
-
-                    // Xóa đi đơn vị quy đổi trùng với giá trị
-                    const extraUnits = formValue?.extraUnits || [];
-                    const filtered = extraUnits.filter((u) => u.unitId !== data?.id);
-                    form.setFieldValue("extraUnits", filtered);
-                    setDefaultExtraUnit(undefined);
-                  }}
+                  disabled={!!editData}
+                  onChangeData={(data) => form.setFieldValue("baseUnit", data)}
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
-              <Form.Item name="defaultCostPerBaseUnit" label={<Label title="Giá nhập" />}>
-                <InputMoney
-                  notRightAlign
-                  placeholder="Nhập giá nhập nguyên liệu"
-                  className={`${CLASSNAME.inputHeight} w-full`}
+            <Col xs={24} sm={12}>
+              <Form.Item name="category" hidden />
+              <Form.Item name="categoryId" label="Danh mục">
+                <AttributeManagerSelect
+                  type={AttributeTypeEnum.PRODUCT_CATEGORY}
+                  defaultData={category}
+                  onChangeData={(data) => form.setFieldValue("category", data)}
                 />
               </Form.Item>
             </Col>
-
-            {isSingleStore && (
-              <Col span={12}>
-                <Form.Item name={["initialStocks", 0, "storeId"]} hidden />
-                <Form.Item
-                  name={["initialStocks", 0, "quantity"]}
-                  label={<Label title="Tồn ban đầu" />}
-                >
-                  <InputQuantity
-                    placeholder="Nhập tồn ban đầu"
-                    className={`${CLASSNAME.inputHeight} w-full`}
-                  />
-                </Form.Item>
-              </Col>
-            )}
-
-            <Col span={isSingleStore ? 12 : 24}>
-              <Form.Item name="note" label={<Label title="Ghi chú" />}>
-                <Input placeholder="Nhập ghi chú" className={`${CLASSNAME.inputHeight} w-full`} />
+            <Col xs={24} sm={12}>
+              <Form.Item name="defaultShelfLifeDays" label="Hạn dùng tham khảo (ngày)">
+                <InputNumber min={0} precision={0} className="h-9 w-full" placeholder="Ví dụ: 7" />
+              </Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Form.Item name="storageTip" label="Hướng dẫn bảo quản">
+                <Input.TextArea rows={3} placeholder="Ví dụ: Bảo quản lạnh trong hộp kín" />
+              </Form.Item>
+            </Col>
+            <Col xs={24}>
+              <Form.Item name="note" label="Ghi chú" className="mb-0">
+                <Input.TextArea rows={2} placeholder="Ghi chú thêm về nguyên liệu" />
               </Form.Item>
             </Col>
           </Row>
+        </section>
 
-          <Form.List name="extraUnits">
+        <section className="rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:p-5">
+          <Form.List name="units">
             {(fields, { add, remove }) => (
-              <div className="flex flex-col w-full">
-                <div className="flex items-center justify-between my-6">
-                  <Title content="Quy đổi đơn vị" />
-
-                  <div className="w-96">
-                    <AttributeManagerMultipleSelect
-                      type={AttributeTypeEnum.UNIT}
-                      defaultData={defaultExtraUnit ? [defaultExtraUnit] : undefined}
-                      value={defaultExtraUnit ? [defaultExtraUnit.id] : undefined}
-                      onChangeData={(values) => {
-                        const data = values && values.length > 0 ? values[0] : undefined;
-                        setDefaultExtraUnit(data);
-                        if (!data) return;
-                        add({ unitId: data.id, unit: data });
-                      }}
-                      hideOptions={collectIngredientUnit(formValue)}
-                      prefix={<MagnifyingGlassIcon className="w-6 h-6 text-secondary" />}
-                      suffixIcon={false}
-                      placeholder="Tìm kiếm và chọn ĐVT để thêm đơn vị quy đổi"
-                    />
+              <div className="flex flex-col gap-4">
+                <Title content="Quy đổi đơn vị" />
+                <Alert
+                  type="info"
+                  showIcon
+                  message="Nhập số đơn vị cơ sở tương ứng với 1 đơn vị quy đổi. Quy đổi đã sử dụng không thể sửa hoặc xóa."
+                />
+                {fields.map(({ key, name, ...field }) => (
+                  <div key={key} className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                    <Form.Item {...field} name={[name, "id"]} hidden />
+                    <Form.Item {...field} name={[name, "unit"]} hidden />
+                    <Row gutter={[16, 0]} align="bottom">
+                      <Col xs={24} sm={10}>
+                        <Form.Item
+                          {...field}
+                          name={[name, "unitId"]}
+                          label="Đơn vị quy đổi"
+                          rules={[{ required: true, message: "Vui lòng chọn đơn vị" }]}
+                        >
+                          <AttributeManagerSelect
+                            type={AttributeTypeEnum.UNIT}
+                            defaultData={units[name]?.unit}
+                            disabled={!!units[name]?.id}
+                            hideOptions={[
+                              ...(baseUnit ? [baseUnit] : []),
+                              ...units.flatMap((unit, index) =>
+                                index !== name && unit?.unit ? [unit.unit] : [],
+                              ),
+                            ]}
+                            onChangeData={(data) => form.setFieldValue(["units", name, "unit"], data)}
+                          />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={19} sm={11}>
+                        <Form.Item
+                          {...field}
+                          name={[name, "conversionRate"]}
+                          label={`Số lượng (${baseUnit?.name || "đơn vị cơ sở"})`}
+                          rules={[
+                            { required: true, message: "Vui lòng nhập hệ số quy đổi" },
+                            {
+                              validator: (_, value) =>
+                                typeof value === "string" &&
+                                /^(?:0|[1-9]\d{0,11})(?:\.\d{1,6})?$/.test(value) &&
+                                Number(value) > 0
+                                  ? Promise.resolve()
+                                  : Promise.reject(new Error("Nhập số dương, tối đa 6 chữ số thập phân")),
+                            },
+                          ]}
+                        >
+                          <InputNumber stringMode min="0" className="h-9 w-full" placeholder="Ví dụ: 10" />
+                        </Form.Item>
+                      </Col>
+                      <Col xs={5} sm={3}>
+                        <Form.Item>
+                          <Button
+                            danger
+                            icon={<DeleteOutlined />}
+                            aria-label="Xóa đơn vị quy đổi"
+                            onClick={() => remove(name)}
+                          />
+                        </Form.Item>
+                      </Col>
+                    </Row>
                   </div>
-                </div>
-
-                <table>
-                  <colgroup>
-                    <col className="w-[calc(2%-48px)]" />
-                    <col className="w-1/3" />
-                    <col className="w-1/3" />
-                    <col className="w-12" />
-                  </colgroup>
-                  <tbody>
-                    {fields.map(({ key, name, ...restField }) => {
-                      const extraUnit = formValue?.extraUnits?.[name];
-                      return (
-                        <tr key={key}>
-                          <td>
-                            <div className="flex h-9 w-full items-center px-3 border rounded-md">
-                              <span>1 {extraUnit?.unit?.name || ""}</span>
-                            </div>
-                          </td>
-                          <td>
-                            <Form.Item
-                              {...restField}
-                              name={[name, "conversionRate"]}
-                              noStyle
-                              rules={[
-                                {
-                                  required: true,
-                                  message: "Vui lòng nhập hệ số quy đổi",
-                                },
-                              ]}
-                            >
-                              <InputQuantity
-                                prefix={<span className="text-secondary pr-2">=</span>}
-                                sunfix={
-                                  <span className="text-secondary flex-shrink-0">
-                                    {formValue?.baseUnit?.name || ""}
-                                  </span>
-                                }
-                                notRightAlign
-                                placeholder="Hệ số quy đổi"
-                              />
-                            </Form.Item>
-                          </td>
-                          <td>
-                            <Form.Item
-                              {...restField}
-                              name={[name, "defaultCostPerUnit"]}
-                              noStyle
-                              rules={[
-                                {
-                                  required: true,
-                                  message: "Vui lòng nhập giá vốn",
-                                },
-                              ]}
-                            >
-                              <InputQuantity placeholder="Nhập giá vốn" />
-                            </Form.Item>
-                          </td>
-                          <td>
-                            <Button
-                              danger
-                              onClick={() => {
-                                remove(name);
-                              }}
-                            >
-                              <TrashIcon className="w-5 h-5" />
-                            </Button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                ))}
+                <Button type="dashed" icon={<PlusOutlined />} onClick={() => add()} block>
+                  Thêm đơn vị quy đổi
+                </Button>
               </div>
             )}
           </Form.List>
-        </div>
-
-        <div className="flex w-full justify-center mt-auto mb-0">
+        </section>
+        <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-slate-700">
           <SubmitButton loading={loading} onCancel={handleCancel} />
         </div>
       </Form>

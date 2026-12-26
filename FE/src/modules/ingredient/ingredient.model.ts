@@ -18,24 +18,25 @@ export interface ExtraUnit extends Entity {
   defaultCostPerUnit: number;
 }
 
+export interface IngredientConversion {
+  id?: string;
+  unitId: string;
+  unit?: Attribute | null;
+  conversionRate: string;
+}
+
 export interface Ingredient extends Entity {
   name: string;
 
-  // Legacy consumers may still reference these fields; the ingredient API is disabled.
+  // Legacy consumers may still reference these fields.
   code?: string;
   isActive?: boolean;
   baseUnitId?: string | null;
   baseUnit?: Attribute | null;
   extraUnits?: ExtraUnit[];
+  units?: IngredientConversion[];
 
   categoryId: string | null;
-
-  defaultUnitId: string;
-  defaultUnit?: {
-    id: string;
-    code: string;
-    name: string;
-  } | null;
 
   defaultShelfLifeDays: number | null;
   storageTip: string | null;
@@ -43,6 +44,4 @@ export interface Ingredient extends Entity {
   isVerified: boolean;
 
   category?: Attribute | null;
-
-  // defaultUnit?: Unit;
 }

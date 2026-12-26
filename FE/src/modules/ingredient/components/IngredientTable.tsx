@@ -15,18 +15,11 @@ export const IngredientTable: React.FC<IngredientTableProps> = ({ onImport, ...r
       width: 220,
     },
     {
-      title: "ĐVT",
-      dataIndex: ["defaultUnit", "name"],
-      key: "defaultUnitName",
+      title: "Đơn vị tính",
+      dataIndex: ["baseUnit", "name"],
+      key: "baseUnitName",
       width: 100,
       align: "center",
-    },
-    {
-      title: "Hạn dùng tham khảo (ngày)",
-      dataIndex: "defaultShelfLifeDays",
-      key: "defaultShelfLifeDays",
-      align: "right",
-      width: 190,
     },
     {
       title: "Hướng dẫn bảo quản",
