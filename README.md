@@ -186,14 +186,15 @@ khi chưa có household và chưa có bảng membership; migration dừng nếu 
 soát schema hoặc backfill dữ liệu và không tự xóa dữ liệu khi rollback. Trước khi
 khởi động hoặc chạy migration, cần sao lưu và kiểm tra schema, lịch sử migration
 và dữ liệu; trường hợp đã synchronize hoặc có household cần kế hoạch đối soát,
-backfill riêng. Các file `Unit`, `Ingredient`, `UserDietaryProfile` đang có trong
-mã nguồn nhưng chưa được đăng ký trong danh sách entity.
+backfill riêng. `Ingredient`, `Unit`, `FridgeItem`, `ShoppingList` và
+`ShoppingListItem` hiện đã được đăng ký; `UserDietaryProfile` chưa được đăng ký.
 
-Các module nguyên liệu, đơn vị, công thức, kế hoạch bữa ăn, tủ lạnh, biến động
-tồn kho, danh sách mua sắm, hồ sơ ăn uống, báo cáo và AI đang tạm khóa: API trả
-503, các trang FE tương ứng hiển thị thông báo chưa khả dụng. Các entity mới
-chưa được đăng ký để tránh tự đồng bộ schema; không chạy `db:seed:ingredients`
-cho đến khi thiết kế, quyền truy cập, dữ liệu và migration được hoàn thiện.
+API Ingredient đã được mở; API quy đổi riêng đi qua Ingredient, không có API
+Unit riêng. Các module công thức, kế hoạch bữa ăn, biến động tồn kho, hồ sơ ăn
+uống, báo cáo và AI đang tạm khóa. Route tủ lạnh và danh sách mua sắm đã được
+đăng ký nhưng nghiệp vụ vẫn chưa hoàn thiện; không coi việc mở route là xác nhận
+an toàn end-to-end. Không chạy `db:seed:ingredients` trước khi đối soát schema
+và dữ liệu hiện có.
 Các thư mục FE `fridgeItem`, `mealPlan`, `recipe`, `report` và `shoppingList`
 không tham gia type-check build; cần khôi phục kiểm tra này khi triển khai lại.
 
@@ -234,6 +235,23 @@ mobile riêng, các route không có trang mobile riêng dùng lại trang deskt
 | Tham gia             | `POST /v1/household/join`                                                              | Gửi `{ "inviteCode": "..." }`; user chưa có membership được thêm làm MEMBER.                                                    |
 | Hộ gia đình          | `DELETE /v1/household/:id`                                                             | Tạm khóa, trả 503.                                                                                                              |
 | Quản trị và tiện ích | `/v1/user`, `/v1/role`, `/v1/attribute`, `/v1/file`, `/v1/code`                        | Cần xác thực; quyền tùy thao tác.                                                                                               |
+| Nguyên liệu          | `GET`/`POST /v1/ingredient`, `GET`/`PUT`/`DELETE /v1/ingredient/:id`                   | Cần xác thực và quyền Ingredient; quy đổi riêng gửi trong trường `units`.                                                       |
+| Danh sách mua sắm    | `GET`/`POST /v1/shopping-list`, `GET`/`PUT`/`DELETE /v1/shopping-list/:id`             | Cần quyền ShoppingList và membership đang hoạt động trong hộ sở hữu danh sách.                                                   |
+| Món cần mua          | `GET`/`POST /v1/shopping-list/:id/items`, `GET`/`PUT`/`DELETE /v1/shopping-list/:id/items/:itemId` | Cần quyền đọc hoặc cập nhật ShoppingList và membership của hộ.                                                   |
+| Hoàn thành và nhập kho | `POST /v1/shopping-list/:id/complete` | Cần `shoppingList.update`, `fridgeItem.create` và membership; xác nhận món chưa mua, phân lô các món đã mua. |
+| Đọc kho | `GET /v1/fridge-item`, `GET /v1/fridge-item/:id` | Cần `fridgeItem.read`; chỉ trả các lô gắn với danh sách của household hiện tại. POST/PUT/DELETE tạm trả 503. |
+
+`GET /v1/fridge-item` hỗ trợ lọc tùy chọn `location=FRIDGE`, `FREEZER` hoặc
+`PANTRY` trước khi phân trang; bỏ `location` để xem tất cả vị trí. Household được
+xác định từ membership của người đăng nhập, không dựa vào query client gửi.
+
+`fridge_items.householdId` là bắt buộc. Migration
+`1798320000000-BackfillFridgeItemHousehold` điền household từ danh sách mua sắm,
+bao gồm cả bản ghi đã xóa mềm; migration dừng nếu không xác định được household
+hoặc dữ liệu mâu thuẫn. Bản rollback chỉ bỏ `NOT NULL`, giữ lại cột, dữ liệu và
+khóa ngoại. Trước khi chạy, cần sao lưu và đối chiếu schema, dữ liệu và lịch sử
+migration; không khởi động BE với `synchronize` trước khi hoàn tất đối soát.
+Lệnh chạy migration thông thường có thể chạy cả các migration đang chờ khác.
 
 Thông báo người dùng có route dưới `/v1/auth/notifications`; module notification
 được đăng ký trong container nhưng không có router `/v1/notification` riêng tại
@@ -250,8 +268,9 @@ nhiều tiến trình cần rate limiter dùng kho lưu trữ chung.
 ### Entity và enum hiện có
 
 TypeORM hiện đăng ký `User`, `Role`, `Attribute`, `File`, `Notification`,
-`UserNotification`, `Household`, `HouseholdMember` và `HouseholdLeaveRequest`.
-`Unit`, `Ingredient` và `UserDietaryProfile` có file model nhưng chưa được đăng ký.
+`UserNotification`, `Household`, `HouseholdMember`, `HouseholdLeaveRequest`,
+`Ingredient`, `Unit`, `FridgeItem`, `ShoppingListItem` và `ShoppingList`.
+`UserDietaryProfile` có file model nhưng chưa được đăng ký.
 
 | Enum                              | Giá trị / ý nghĩa hiện tại                                      |
 | :-------------------------------- | :-------------------------------------------------------------- |
@@ -344,24 +363,18 @@ không coi việc kế thừa soft delete là cho phép sửa hoặc xóa giao d
 | Bảng                     | Ý nghĩa                                                                                                                 | Các trường quan trọng                                                                                                                  | Quan hệ chính                                                           |
 | :----------------------- | :---------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------- |
 | **`attributes`**         | Bảng danh mục dùng chung (tái sử dụng cho phân loại thực phẩm, khu vực bảo quản, chức vụ...).                           | `name`, `type` (`AttributeTypeEnum`), `parentId` (hỗ trợ phân cấp).                                                                    | 1-N tới `ingredients`, `shopping_list_items`, `users`.                  |
-| **`units`**              | Đơn vị chuẩn dùng chung và hệ số quy đổi trong cùng đại lượng (`kg` ↔ `g`, `l` ↔ `ml`). Tên đơn vị lấy từ `attributes`. | `code` (`UNIQUE`), `unitId` (tham chiếu `attributes`), `baseUnitId`, `conversionFactor` (`NUMERIC(12,4)`).                             | N-1 tới `attributes` và tự tham chiếu N-1 tới `units` qua `baseUnitId`. |
-| **`ingredient_units`**   | Đơn vị và hệ số quy đổi riêng theo nguyên liệu, tương tự mẫu `ProductUnit` (ví dụ một hộp trứng = 10 quả).              | `ingredientId`, `unitId` (tham chiếu `attributes`), `conversionRate`, `barcode` (nullable, `UNIQUE` nếu có), `retailPrice` (nullable). | N-1 tới `ingredients` và `attributes`.                                  |
-| **`ingredients`**        | Từ điển nguyên liệu chuẩn hóa để liên kết xuyên suốt giữa mua sắm, tủ lạnh và công thức.                                | `name`, `categoryId`, `defaultUnitId`, `defaultShelfLifeDays` (số ngày bảo quản gợi ý), `storageTip`, `isVerified`.                    | N-1 tới `attributes` (`categoryId`), `units` (`defaultUnitId`).         |
+| **`units`**              | Quy đổi riêng theo nguyên liệu; các trường quy đổi chung trong model chưa có luồng nghiệp vụ hoàn chỉnh.                | `ingredientId`, `unitId`, `conversionRate`; còn các trường kế thừa `code`, `name`, `baseUnitId`, `conversionFactor`.                  | N-1 tới `ingredients` và `attributes`; tự tham chiếu qua `baseUnitId`.   |
+| **`ingredients`**        | Từ điển nguyên liệu chuẩn hóa để liên kết xuyên suốt giữa mua sắm, tủ lạnh và công thức.                                | `name`, `categoryId`, `baseUnitId`, `defaultShelfLifeDays`, `storageTip`, `isVerified`.                                                 | N-1 tới `attributes` (`categoryId`, `baseUnitId`).                      |
 | **`recipes`**            | Lưu công thức món ăn (dùng cho cả gợi ý AI và thực đơn tuần).                                                           | `title`, `instructions`, `prepMinutes`, `isPopular`, `status` (`DRAFT`/`APPROVED`), `createdById`.                                     | N-1 tới `users`; 1-N tới `recipe_ingredients`.                          |
 | **`recipe_ingredients`** | Chi tiết định lượng nguyên liệu của từng công thức.                                                                     | `recipeId`, `ingredientId`, `quantity` (`NUMERIC(12,3)`), `unitId`, `isOptional`. Ràng buộc `UNIQUE (recipeId, ingredientId)`.         | N-1 tới `recipes`, `ingredients`, `units`.                              |
 
 ---
 
-**Quy đổi hai lớp:** `units.conversionFactor` dùng cho đơn vị chuẩn tương thích;
-`ingredient_units.conversionRate` tính theo đơn vị cơ sở của nguyên liệu đó, không
-áp dụng cho nguyên liệu khác. Tên lấy từ `Attribute`; cần kiểm tra loại attribute
-và đơn vị cơ sở khi triển khai. Không tự chuyển khối lượng, thể tích và số lượng
-nếu thiếu quy tắc hợp lệ. `barcode` và `retailPrice` là thông tin tùy chọn theo
-quy cách nguyên liệu; cần định nghĩa phạm vi và ý nghĩa giá trước khi sử dụng.
-`Unit` trong mã nguồn hiện vẫn lưu `name` trực tiếp và chưa được đăng ký TypeORM;
-cần điều chỉnh khi triển khai theo thiết kế này. Cần xác định cách lưu tham chiếu
-quy cách nguyên liệu ở từng dòng kho, giao dịch và công thức để hệ số riêng có
-thể được sử dụng và truy vết chính xác.
+`units.conversionRate` tính theo đơn vị cơ sở của nguyên liệu đó, không áp dụng
+cho nguyên liệu khác. Không tự chuyển khối lượng, thể tích và số lượng nếu thiếu
+quy tắc hợp lệ. Giá mua nên được lưu theo lần mua hoặc lô, không phải quy đổi.
+Luồng kho, giao dịch và công thức vẫn cần triển khai cách lưu và sử dụng tham
+chiếu quy cách để giữ được ý nghĩa dữ liệu lịch sử.
 
 ---
 
@@ -674,9 +687,47 @@ Nên giữ `createBaseStore` cho các CRUD đơn giản và tạo custom store c
 
 ## Đơn vị và quy đổi tồn kho
 
-Lớp `units` quy đổi chung trong cùng đại lượng; lớp `ingredient_units` bổ sung
-quy cách riêng của từng nguyên liệu. Backend cần xác định đơn vị cơ sở của nguyên
-liệu và cách lưu quy cách đã dùng trước khi quy đổi hoặc ghi giao dịch.
+Hiện tại, đơn vị cơ sở của Ingredient tham chiếu Attribute loại `unit`. Các
+quy đổi riêng được lưu trong `units` với `ingredientId`, `unitId` (Attribute)
+và `conversionRate`: `1 unitId = conversionRate` đơn vị cơ sở. Chưa có API
+quy đổi chuẩn dùng chung hoặc luồng tồn kho hoàn chỉnh.
+
+`ShoppingListItem.unitId` và `FridgeItem.unitId` bắt buộc là ID của Attribute
+loại `unit`, không phải ID của bản ghi `Unit`. Khi lưu qua service tương ứng,
+đơn vị phải là đơn vị cơ sở của Ingredient hoặc có quy đổi đang hoạt động cho
+chính Ingredient đó. Quy đổi đã được item sử dụng không thể sửa hoặc xóa.
+Không thể đổi loại của Attribute đơn vị đã được nguyên liệu, quy đổi hoặc item
+tham chiếu.
+Kho hiện chỉ hỗ trợ đọc theo household và nhập qua thao tác hoàn thành danh sách.
+Các thao tác tạo/sửa/xóa trực tiếp tạm trả 503; chưa có lịch sử biến động kho
+hoàn chỉnh. Household của lô được xác định qua món và danh sách mua sắm nguồn.
+
+Tạo danh sách gửi `name`, `householdId` và `description` tùy chọn. Tạo item gửi
+`ingredientId`, `unitId`, `quantity` dương; `totalPrice` và `isPurchased` là tùy
+chọn. Cập nhật item dùng cùng các trường tùy chọn. Trạng thái danh sách không tự
+đồng bộ với `isPurchased`. Khi hoàn thành thủ công, gửi `confirmUnpurchased` và
+`items`: mỗi phần tử có `itemId` cùng `batches` (số lượng, `location` và
+`expiryDate` dạng `YYYY-MM-DD` hoặc `null`). Tổng số lượng các lô phải bằng số
+lượng của từng món đã mua; tất cả món đã mua phải được gửi. Tổng giá được phân
+bổ theo tỷ lệ số lượng, làm tròn đến hai chữ số và bảo toàn tổng giá. Các lô và
+trạng thái được lưu trong cùng transaction; danh sách hoàn thành chỉ đọc và
+không thể nhập lại. Chưa kiểm thử tích hợp trên PostgreSQL.
+
+Việc chuyển khóa ngoại `unitId` của hai entity từ `Unit` sang `Attribute` không
+tự chuyển đổi dữ liệu cũ. Database đã có item cần đối soát và backfill trước khi
+áp dụng; môi trường không bật `synchronize` cần migration phù hợp.
+
+API tạo/sửa Ingredient nhận `units` tùy chọn dưới dạng
+`[{ "unitId": "<uuid>", "conversionRate": "10" }]`; khi sửa, gửi thêm `id`
+của quy đổi đã có. Không gửi `units` để giữ nguyên, gửi `[]` để xóa các quy đổi
+chưa được tham chiếu. Đơn vị cơ sở không thể đổi sau khi tạo; quy đổi đã được
+tham chiếu bằng khóa ngoại không thể sửa hoặc xóa.
+
+Migration `1798220000000-IngredientUnitConversions` thay đổi kiểu hệ số và
+thêm ràng buộc; cần sao lưu và kiểm tra schema/dữ liệu trước khi áp dụng. Không
+khởi động ứng dụng với `synchronize` bật trước khi áp dụng migration, vì có thể
+làm schema thay đổi ngoài migration. Không chạy migration trên database đã được
+đồng bộ tự động nếu chưa đối chiếu trạng thái schema và bảng migration.
 
 Ví dụ:
 
@@ -685,7 +736,7 @@ Quy đổi chung: 1 kg = 1000 g
 Quy đổi riêng: 1 hộp trứng = 10 quả trứng
 ```
 
-Backend nên validate:
+Các quy tắc dưới đây còn cần triển khai cho nghiệp vụ tồn kho:
 
 - Hệ số quy đổi dương; `Attribute` tham chiếu đúng loại đơn vị.
 - Quy cách riêng thuộc đúng nguyên liệu; không áp dụng tỷ lệ của trứng cho nguyên liệu khác.
