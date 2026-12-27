@@ -4,6 +4,7 @@ import { Icon } from "@iconify/react";
 import DropdownAction from "@/shared/components/dropdown/ActionMenu";
 import ActionButtons from "@/shared/components/button/ActionButtons";
 import { ShoppingListStatusEnum } from "@/shared/constants/enum";
+import { formatNumber } from "@/shared/utils/number.util";
 import { ShoppingList } from "../shoppingList.model";
 
 export interface ShoppingListCardProps {
@@ -46,6 +47,12 @@ const getItemProgress = (item: ShoppingList) => {
   return { total, checked, percent };
 };
 
+const formatTotalAmount = (totalAmount?: number | string | null) => {
+  const parsed = Number(totalAmount ?? 0);
+  const safeValue = Number.isFinite(parsed) ? parsed : 0;
+  return formatNumber(safeValue, 2, ".", ",");
+};
+
 export const ShoppingListCardBase: React.FC<ShoppingListCardProps> = ({
   item,
   className = "",
@@ -57,6 +64,7 @@ export const ShoppingListCardBase: React.FC<ShoppingListCardProps> = ({
 }) => {
   const statusMeta = getStatusMeta(item.status);
   const progress = getItemProgress(item);
+  const totalAmountText = formatTotalAmount(item.totalAmount);
 
   return (
     <Card
@@ -102,6 +110,13 @@ export const ShoppingListCardBase: React.FC<ShoppingListCardProps> = ({
           </div>
         </div>
 
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-slate-500 dark:text-slate-400">Tổng tiền</span>
+          <span className="font-semibold text-slate-900 dark:text-slate-100">
+            {totalAmountText}
+          </span>
+        </div>
+
         {progress ? (
           <div className="space-y-1 pt-0.5">
             <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
@@ -143,6 +158,7 @@ export const ShoppingListCardLite: React.FC<ShoppingListCardProps> = ({
 }) => {
   const statusMeta = getStatusMeta(item.status);
   const progress = getItemProgress(item);
+  const totalAmountText = formatTotalAmount(item.totalAmount);
 
   return (
     <div
@@ -171,13 +187,13 @@ export const ShoppingListCardLite: React.FC<ShoppingListCardProps> = ({
             {statusMeta.label}
           </Tag>
         </div>
-        {progress ? (
-          <div className="text-xs text-slate-500 dark:text-slate-400">
-            {progress.checked}/{progress.total} món đã mua
-          </div>
-        ) : (
-          <div className="text-xs text-slate-400 dark:text-slate-500">Chạm để xem chi tiết</div>
-        )}
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>
+            {progress ? `${progress.checked}/${progress.total} món đã mua` : "Chạm để xem chi tiết"}
+          </span>
+          <span>•</span>
+          <span className="font-medium text-slate-700 dark:text-slate-200">{totalAmountText}</span>
+        </div>
       </div>
 
       <div

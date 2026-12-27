@@ -1,39 +1,81 @@
 import React, { useState } from "react";
-import { Alert, Button, Card, Descriptions, Modal, Table, Tag } from "antd";
-import type { TableColumnsType } from "antd";
-import { HouseholdMember, HouseholdMemberRoleEnum } from "../household.model";
-import { useHouseholdMembers } from "../household.store";
+import { Alert, App, Button, Card } from "antd";
+import {
+  HouseholdLeaveDecision,
+  HouseholdLeaveRequestStatusEnum,
+  HouseholdMember,
+  HouseholdMemberRoleEnum,
+} from "../household.model";
+import {
+  useDecideHouseholdLeaveRequest,
+  useHouseholdMembers,
+  usePendingHouseholdLeaveRequests,
+} from "../household.store";
+import { HouseholdMemberDetailModal } from "./DetailModal";
+import { HouseholdMemberTable } from "./HouseholdMemberTable";
 
-const formatDate = (date: string) => new Date(date).toLocaleDateString("vi-VN");
-const roleLabel = (role: HouseholdMemberRoleEnum) =>
-  role === HouseholdMemberRoleEnum.OWNER ? "Chủ hộ" : "Thành viên";
+interface HouseholdMembersProps {
+  householdId: string;
+  userId: string;
+  canTransferOwnership: boolean;
+  transferringOwnership: boolean;
+  onTransferOwnership: (memberId: string) => Promise<unknown>;
+}
 
-export const HouseholdMembers: React.FC<{ householdId: string; userId: string }> = ({
+export const HouseholdMembers: React.FC<HouseholdMembersProps> = ({
   householdId,
   userId,
+  canTransferOwnership,
+  transferringOwnership,
+  onTransferOwnership,
 }) => {
   const { data, isLoading, isError, refetch } = useHouseholdMembers(householdId, userId);
+  const pendingRequests = usePendingHouseholdLeaveRequests(householdId, userId, canTransferOwnership);
+  const { mutateAsync: decideRequest, isPending: decidingRequest } =
+    useDecideHouseholdLeaveRequest(householdId);
   const [selectedMember, setSelectedMember] = useState<HouseholdMember | null>(null);
+  const { message } = App.useApp();
 
-  const columns: TableColumnsType<HouseholdMember> = [
-    { title: "Thành viên", dataIndex: "name", key: "name" },
-    {
-      title: "Vai trò",
-      key: "role",
-      render: (_, member) => (
-        <Tag color={member.role === HouseholdMemberRoleEnum.OWNER ? "blue" : "default"}>
-          {roleLabel(member.role)}
-        </Tag>
-      ),
-    },
-    {
-      title: "Ngày tham gia",
-      dataIndex: "joinedAt",
-      key: "joinedAt",
-      responsive: ["sm"],
-      render: (date: string) => formatDate(date),
-    },
-  ];
+  const requests = canTransferOwnership && !pendingRequests.isError ? pendingRequests.data : undefined;
+  const selectedRequest = requests?.find((request) => request.memberId === selectedMember?.id);
+
+  const handleTransferOwnership = async () => {
+    if (!selectedMember || !canTransferOwnership || selectedMember.role !== HouseholdMemberRoleEnum.MEMBER) return;
+    try {
+      await onTransferOwnership(selectedMember.id);
+      setSelectedMember(null);
+      message.success("Đã chuyển quyền chủ hộ");
+    } catch (error) {
+      const description =
+        typeof error === "object" && error !== null && "message" in error &&
+        typeof error.message === "string" && error.message
+          ? error.message
+          : "Không thể chuyển quyền chủ hộ. Vui lòng thử lại.";
+      message.error(description);
+    }
+  };
+
+  const handleDecideRequest = async (decision: HouseholdLeaveDecision) => {
+    if (!selectedRequest || !canTransferOwnership) return;
+    try {
+      await decideRequest({ requestId: selectedRequest.id, decision });
+      setSelectedMember(null);
+      message.success(
+        decision === HouseholdLeaveRequestStatusEnum.APPROVED
+          ? "Đã duyệt yêu cầu rời gia đình"
+          : "Đã từ chối yêu cầu rời gia đình",
+      );
+    } catch (error) {
+      const description =
+        typeof error === "object" && error !== null && "message" in error &&
+        typeof error.message === "string" && error.message
+          ? error.message
+          : "Không thể xử lý yêu cầu rời gia đình. Vui lòng thử lại.";
+      message.error(description);
+      void pendingRequests.refetch();
+      void refetch();
+    }
+  };
 
   return (
     <>
@@ -41,6 +83,15 @@ export const HouseholdMembers: React.FC<{ householdId: string; userId: string }>
         title="Thành viên gia đình"
         className="rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900"
       >
+        {canTransferOwnership && pendingRequests.isError && (
+          <Alert
+            type="error"
+            showIcon
+            className="mb-3"
+            message="Không thể tải yêu cầu rời gia đình"
+            action={<Button size="small" onClick={() => void pendingRequests.refetch()}>Thử lại</Button>}
+          />
+        )}
         {isError ? (
           <Alert
             type="error"
@@ -53,47 +104,28 @@ export const HouseholdMembers: React.FC<{ householdId: string; userId: string }>
             }
           />
         ) : (
-          <Table<HouseholdMember>
-            rowKey="id"
-            columns={columns}
-            dataSource={data}
+          <HouseholdMemberTable
+            members={data}
             loading={isLoading}
-            pagination={data && data.length > 10 ? { pageSize: 10, size: "small" } : false}
-            locale={{ emptyText: "Chưa có thành viên" }}
-            onRow={(member) => ({
-              onClick: () => setSelectedMember(member),
-              onKeyDown: (event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setSelectedMember(member);
-                }
-              },
-              tabIndex: 0,
-              "aria-label": `Xem chi tiết ${member.name}`,
-              className: "cursor-pointer",
-            })}
+            pendingRequests={requests}
+            onSelectMember={setSelectedMember}
           />
         )}
       </Card>
-      <Modal
-        title="Chi tiết thành viên"
+      <HouseholdMemberDetailModal
+        member={selectedMember}
         open={!!selectedMember && !isError}
-        onCancel={() => setSelectedMember(null)}
-        footer={<Button onClick={() => setSelectedMember(null)}>Đóng</Button>}
-        centered
-        width={520}
-        style={{ maxWidth: "calc(100vw - 32px)" }}
-      >
-        {selectedMember && (
-          <Descriptions column={1} size="small">
-            <Descriptions.Item label="Tên">{selectedMember.name}</Descriptions.Item>
-            <Descriptions.Item label="Vai trò">{roleLabel(selectedMember.role)}</Descriptions.Item>
-            <Descriptions.Item label="Ngày tham gia">
-              {formatDate(selectedMember.joinedAt)}
-            </Descriptions.Item>
-          </Descriptions>
-        )}
-      </Modal>
+        onClose={() => {
+          if (!transferringOwnership && !decidingRequest) setSelectedMember(null);
+        }}
+        canTransferOwnership={canTransferOwnership}
+        transferringOwnership={transferringOwnership}
+        onTransferOwnership={handleTransferOwnership}
+        pendingRequest={selectedRequest}
+        requestsUnavailable={canTransferOwnership && (pendingRequests.isLoading || pendingRequests.isError)}
+        decidingRequest={decidingRequest}
+        onDecideRequest={handleDecideRequest}
+      />
     </>
   );
 };

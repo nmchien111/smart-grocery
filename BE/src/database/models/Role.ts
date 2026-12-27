@@ -1,4 +1,4 @@
-import { Entity, Column, OneToMany } from "typeorm";
+import { Entity, Column, Index, OneToMany } from "typeorm";
 import { BaseEntity } from "@/shared/base/BaseEntity";
 import { User } from "./User";
 
@@ -21,7 +21,6 @@ export const MODULES = [
   "fridgeItem",
   "inventoryReport",
   "inventoryTransaction",
-  "report",
 
   // Shopping & meal planning
   "shoppingList",
@@ -36,6 +35,12 @@ export const MODULES = [
 export enum RoleTypeEnum {
   SYSTEM = "system",
   USER = "user",
+}
+
+export enum RoleCodeEnum {
+  NO_HOUSEHOLD = "no_household",
+  OWNER = "owner",
+  MEMBER = "member",
 }
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -56,6 +61,14 @@ export class Role extends BaseEntity {
     default: RoleTypeEnum.SYSTEM,
   })
   type: RoleTypeEnum;
+
+  @Index("uq_roles_special_code", { unique: true, where: '"code" IS NOT NULL' })
+  @Column({
+    type: "enum",
+    enum: RoleCodeEnum,
+    nullable: true,
+  })
+  code: RoleCodeEnum | null;
 
   @Column({ type: "jsonb", default: {} })
   permissions!: PermissionStructure;

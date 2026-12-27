@@ -54,6 +54,12 @@ export const SideBarMenuItems = (): MenuItem[] => {
       label: <Link to={privateRoutesName.dashboard}> Trang chủ </Link>,
     },
 
+    checkModule(permissions, "household") && {
+      key: privateRoutesName.household,
+      icon: <Icon icon="solar:users-group-rounded-linear" />,
+      label: <Link to={privateRoutesName.household}>{tr("Gia đình", "Family")}</Link>,
+    },
+
     checkAnyModule(permissions, ["ingredient", "fridgeItem"]) && {
       key: "inventories",
       icon: <ArchiveBoxIcon />,
@@ -78,7 +84,7 @@ export const SideBarMenuItems = (): MenuItem[] => {
       ],
     },
 
-    checkAnyModule(permissions, ["household", "area", "user", "role"]) && {
+    checkAnyModule(permissions, ["area", "user", "role"]) && {
       key: "categories",
       icon: <Bars3Icon />,
       label: <span>{tr("Danh mục", "Categories")}</span>,

@@ -1,4 +1,5 @@
 import { zodValidate } from "@/shared/middleware/validation.middleware";
+import { ConsumeFridgeItemSchema } from "./fridgeItem.validator";
 import { NextFunction, Request, Response, Router } from "express";
 import { inject, injectable } from "inversify";
 import {
@@ -53,6 +54,14 @@ export class FridgeItemRouter {
       zodValidate(FridgeItemParamsSchema, "params"),
       zodValidate(MoveFridgeItemLocationSchema, "body"),
       this.fridgeItemController.updateLocation,
+    );
+
+    this.router.put(
+      "/:id/consume",
+      permissionMiddleware("fridgeItem", "update"),
+      zodValidate(FridgeItemParamsSchema, "params"),
+      zodValidate(ConsumeFridgeItemSchema, "body"),
+      this.fridgeItemController.consume,
     );
 
     this.router.delete(

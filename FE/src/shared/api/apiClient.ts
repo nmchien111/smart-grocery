@@ -133,6 +133,23 @@ export const putData = async <T>(url: string, data: any) => {
   }
 };
 
+export const patchData = async <T>(url: string, data: any) => {
+  try {
+    const { url: parsedUrl, errorResponse } = parseDynamicParams(url, data);
+    if (errorResponse) {
+      throw {
+        ...errorResponse,
+        response: { data: errorResponse },
+      };
+    }
+
+    const res = await apiInstance.patch<ApiResponse<T>>(parsedUrl, data);
+    return res.data;
+  } catch (err) {
+    throw throwError(err, false, isHouseholdRequest(url));
+  }
+};
+
 // Hàm DELETE
 export const deleteData = async <T>(url: string, params?: any): Promise<ApiResponse<T>> => {
   try {

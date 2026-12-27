@@ -1,9 +1,13 @@
 import { injectable } from "inversify";
 import { BaseRepository } from "@/shared/base/BaseRepository";
 import { User } from "@/database/models/User";
-import { Role, RoleTypeEnum } from "@/database/models/Role";
+import { Role, RoleCodeEnum } from "@/database/models/Role";
 import DatabaseConfig from "@/config/database";
 import { AuthRelations, AuthSelectFull } from "./auth.select";
+import {
+  findHouseholdRole,
+  householdRoleNames,
+} from "@/module/permission/householdRoles";
 
 export interface CreateRegisteredUserInput {
   name: string;
@@ -86,13 +90,8 @@ export class AuthRepository extends BaseRepository<User> {
     });
   }
 
-  async findDefaultUserRole(
-    type: RoleTypeEnum = RoleTypeEnum.USER,
-  ): Promise<Role | null> {
-    const roleRepo = DatabaseConfig.getRepository(Role);
-    return await roleRepo.findOne({
-      where: { type },
-    });
+  async findDefaultUserRole(): Promise<Role> {
+    return findHouseholdRole(DatabaseConfig.manager, RoleCodeEnum.NO_HOUSEHOLD);
   }
 
   async createRegisteredUser(input: CreateRegisteredUserInput): Promise<User> {

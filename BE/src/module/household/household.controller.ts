@@ -3,8 +3,25 @@ import { HouseholdService } from "./household.service";
 import { BaseController } from "@/shared/base/BaseController";
 import { HOUSEHOLD_TYPES } from "./household.types";
 import { Household } from "@/database/models/Household";
+import { HouseholdLeaveRequest } from "@/database/models/HouseholdLeaveRequest";
 import { Request, Response } from "express";
 import { asyncHandler, sendResponse } from "@/shared/utils/controller.utils";
+import {
+  DecideHouseholdLeaveRequestDto,
+  TransferHouseholdOwnershipDto,
+} from "./household.validator";
+
+function leaveRequestResponse(request: HouseholdLeaveRequest | null) {
+  if (!request) return null;
+  return {
+    id: request.id,
+    memberId: request.memberId,
+    status: request.status,
+    decidedById: request.decidedById,
+    decidedAt: request.decidedAt,
+    createdAt: request.createdAt,
+  };
+}
 
 @injectable()
 export class HouseholdController extends BaseController<Household> {
@@ -45,5 +62,42 @@ export class HouseholdController extends BaseController<Household> {
       statusCode: 201,
       message: "Tham gia hộ gia đình thành công",
     });
+  });
+
+  createLeaveRequest = asyncHandler(async (req: Request, res: Response) => {
+    const data = await this.service.createLeaveRequest(req.params.id, req);
+    sendResponse({
+      res,
+      data: leaveRequestResponse(data),
+      statusCode: 201,
+      message: "Đã gửi yêu cầu rời gia đình",
+    });
+  });
+
+  getMyLeaveRequest = asyncHandler(async (req: Request, res: Response) => {
+    const data = await this.service.findMyLeaveRequest(req.params.id, req);
+    sendResponse({ res, data: leaveRequestResponse(data) });
+  });
+
+  getPendingLeaveRequests = asyncHandler(async (req: Request, res: Response) => {
+    const data = await this.service.findPendingLeaveRequests(req.params.id, req);
+    sendResponse({ res, data });
+  });
+
+  decideLeaveRequest = asyncHandler(async (req: Request, res: Response) => {
+    const { decision }: DecideHouseholdLeaveRequestDto = req.body;
+    const data = await this.service.decideLeaveRequest(
+      req.params.id,
+      req.params.requestId,
+      decision,
+      req,
+    );
+    sendResponse({ res, data: leaveRequestResponse(data), message: "Đã xử lý yêu cầu rời gia đình" });
+  });
+
+  transferOwnership = asyncHandler(async (req: Request, res: Response) => {
+    const { memberId }: TransferHouseholdOwnershipDto = req.body;
+    await this.service.transferOwnership(req.params.id, memberId, req);
+    sendResponse({ res, message: "Đã chuyển quyền chủ hộ" });
   });
 }

@@ -5,7 +5,10 @@ import { FridgeItemRepository } from "./fridgeItem.repository";
 import { FridgeItem } from "@/database/models/FridgeItem";
 import { DeepPartial, EntityManager } from "typeorm";
 import DatabaseConfig from "@/config/database";
-import { StorageLocationEnum } from "@/shared/constants/enum";
+import {
+  FridgeItemStatusEnum,
+  StorageLocationEnum,
+} from "@/shared/constants/enum";
 import { getShoppingHouseholdId } from "@/module/shoppingList/shoppingList.access";
 import { NotFoundError } from "@/shared/types/errors";
 import { AuthUtils } from "@/shared/utils/auth.utils";
@@ -78,6 +81,36 @@ export class FridgeItemService extends BaseService<FridgeItem> {
       }
 
       current.location = nextLocation;
+      return manager.save(FridgeItem, current);
+    });
+  }
+
+  async consume(
+    id: string,
+    userId: string,
+    quantity: number,
+  ): Promise<FridgeItem> {
+    return DatabaseConfig.manager.transaction(async (manager) => {
+      const householdId = await getShoppingHouseholdId(manager, userId);
+
+      const current = await manager.findOne(FridgeItem, {
+        where: { id, householdId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!current)
+        throw new NotFoundError("Không tìm thấy thực phẩm trong kho");
+
+      const currentQty = Number(current.quantity);
+      if (quantity > currentQty) {
+        throw new BadRequestError("Số lượng dùng vượt quá tồn kho hiện tại");
+      }
+
+      const nextQty = Number((currentQty - quantity).toFixed(2));
+      current.quantity = nextQty;
+      if (nextQty <= 0) {
+        current.status = FridgeItemStatusEnum.CONSUMED;
+      }
+
       return manager.save(FridgeItem, current);
     });
   }

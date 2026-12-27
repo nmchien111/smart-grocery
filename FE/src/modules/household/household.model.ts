@@ -12,6 +12,33 @@ export enum HouseholdStatusEnum {
   ARCHIVED = "ARCHIVED",
 }
 
+export enum HouseholdLeaveRequestStatusEnum {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
+export type HouseholdLeaveDecision =
+  | HouseholdLeaveRequestStatusEnum.APPROVED
+  | HouseholdLeaveRequestStatusEnum.REJECTED;
+
+export interface HouseholdLeaveRequest {
+  id: string;
+  memberId: string;
+  status: HouseholdLeaveRequestStatusEnum;
+  decidedById: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+export interface PendingHouseholdLeaveRequest {
+  id: string;
+  memberId: string;
+  userId: string;
+  name: string;
+  createdAt: string;
+}
+
 export interface InviteCodeResponse {
   inviteCode: string;
   inviteExpiresAt: string;

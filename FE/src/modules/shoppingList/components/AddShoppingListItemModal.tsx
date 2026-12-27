@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Alert, App, Button, Form, InputNumber, Modal, Select, Spin } from "antd";
 import { IngredientSelect } from "@/modules/ingredient/components/IngredientSelect";
 import type { Ingredient } from "@/modules/ingredient/ingredient.model";
-import { getData, postData, putData } from "@/shared/api/apiClient";
+import { getData } from "@/shared/api/apiClient";
 import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import type { ShoppingListItem } from "../shoppingList.model";
+import { useSaveShoppingListItem } from "../shoppingListItem.store";
 
 type FormValues = {
   ingredientId: string;
@@ -24,7 +25,7 @@ type Props = {
 export function AddShoppingListItemModal({ open, listId, userId, item, onClose }: Props) {
   const [form] = Form.useForm<FormValues>();
   const ingredientId = Form.useWatch("ingredientId", form);
-  const queryClient = useQueryClient();
+  const saveItem = useSaveShoppingListItem(listId, item?.id);
   const { message } = App.useApp();
 
   const ingredientQuery = useQuery({
@@ -49,31 +50,6 @@ export function AddShoppingListItemModal({ open, listId, userId, item, onClose }
       conversion.unit ? [{ value: conversion.unitId, label: conversion.unit.name }] : [],
     ),
   ];
-
-  const saveItem = useMutation({
-    mutationFn: (values: FormValues) => {
-      const payload = {
-        ingredientId: values.ingredientId,
-        unitId: values.unitId,
-        quantity: values.quantity,
-        ...(values.totalPrice != null ? { totalPrice: values.totalPrice } : {}),
-      };
-      return item
-        ? putData<ShoppingListItem>(
-            `${apiEndpoint.shoppingList.items(listId)}/${encodeURIComponent(item.id)}`,
-            payload,
-          )
-        : postData<ShoppingListItem>(apiEndpoint.shoppingList.items(listId), payload);
-    },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({
-        queryKey: ["shoppingListItems", { listId }],
-      });
-      form.resetFields();
-      onClose();
-      message.success(item ? "Đã cập nhật món" : "Đã thêm món vào danh sách");
-    },
-  });
 
   const saveErrorMessage =
     saveItem.error &&
@@ -114,7 +90,21 @@ export function AddShoppingListItemModal({ open, listId, userId, item, onClose }
               }
             : undefined
         }
-        onFinish={(values) => saveItem.mutate(values)}
+        onFinish={(values) => {
+          const payload = {
+            ingredientId: values.ingredientId,
+            unitId: values.unitId,
+            quantity: values.quantity,
+            ...(values.totalPrice != null ? { totalPrice: values.totalPrice } : {}),
+          };
+          saveItem.mutate(payload, {
+            onSuccess: () => {
+              form.resetFields();
+              onClose();
+              message.success(item ? "Đã cập nhật món" : "Đã thêm món vào danh sách");
+            },
+          });
+        }}
         onValuesChange={(changed) => {
           if ("ingredientId" in changed) form.setFieldValue("unitId", undefined);
         }}
@@ -138,7 +128,12 @@ export function AddShoppingListItemModal({ open, listId, userId, item, onClose }
         )}
         {ingredientId && ingredientQuery.isFetching && <Spin size="small" />}
         {ingredientId && ingredientQuery.isSuccess && unitOptions.length === 0 && (
-          <Alert type="warning" showIcon message="Nguyên liệu chưa có đơn vị hợp lệ" className="mb-4" />
+          <Alert
+            type="warning"
+            showIcon
+            message="Nguyên liệu chưa có đơn vị hợp lệ"
+            className="mb-4"
+          />
         )}
 
         <Form.Item
@@ -157,7 +152,13 @@ export function AddShoppingListItemModal({ open, listId, userId, item, onClose }
           name="quantity"
           label="Số lượng"
           rules={[
-            { required: true, type: "number", min: 0.01, max: 99999999.99, message: "Nhập số lượng từ 0,01 đến 99.999.999,99" },
+            {
+              required: true,
+              type: "number",
+              min: 0.01,
+              max: 99999999.99,
+              message: "Nhập số lượng từ 0,01 đến 99.999.999,99",
+            },
           ]}
         >
           <InputNumber min={0.01} max={99999999.99} precision={2} className="w-full" />
@@ -167,18 +168,32 @@ export function AddShoppingListItemModal({ open, listId, userId, item, onClose }
           name="totalPrice"
           label={item ? "Tổng giá tiền" : "Tổng giá tiền (tùy chọn)"}
           rules={[
-            { required: !!item, type: "number", min: 0, max: 9999999999999.99, message: "Giá tiền không hợp lệ" },
+            {
+              required: !!item,
+              type: "number",
+              min: 0,
+              max: 9999999999999.99,
+              message: "Giá tiền không hợp lệ",
+            },
           ]}
         >
-          <InputNumber min={0} max={9999999999999.99} precision={2} className="w-full" />
+          <InputNumber min={0} max={9999999999999.99} className="w-full" />
         </Form.Item>
 
         {saveItem.isError && (
-          <Alert type="error" showIcon message={item ? "Không thể sửa món" : "Không thể thêm món"} description={saveErrorMessage} className="mb-4" />
+          <Alert
+            type="error"
+            showIcon
+            message={item ? "Không thể sửa món" : "Không thể thêm món"}
+            description={saveErrorMessage}
+            className="mb-4"
+          />
         )}
 
         <div className="flex justify-end gap-2">
-          <Button onClick={handleCancel} disabled={saveItem.isPending}>Hủy</Button>
+          <Button onClick={handleCancel} disabled={saveItem.isPending}>
+            Hủy
+          </Button>
           <Button
             type="primary"
             htmlType="submit"

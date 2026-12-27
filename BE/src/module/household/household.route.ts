@@ -7,6 +7,9 @@ import {
   HouseholdParamsSchema,
   HouseholdQuerySchema,
   JoinHouseholdByInviteSchema,
+  HouseholdLeaveRequestParamsSchema,
+  DecideHouseholdLeaveRequestSchema,
+  TransferHouseholdOwnershipSchema,
 } from "./household.validator";
 import { HOUSEHOLD_TYPES } from "./household.types";
 import { HouseholdController } from "./household.controller";
@@ -72,6 +75,38 @@ export class HouseholdRouter {
       "/:id/invite-code",
       zodValidate(HouseholdParamsSchema, "params"),
       this.householdController.revokeInviteCode,
+    );
+
+    this.router.post(
+      "/:id/leave-requests",
+      zodValidate(HouseholdParamsSchema, "params"),
+      this.householdController.createLeaveRequest,
+    );
+
+    this.router.get(
+      "/:id/leave-requests/me",
+      zodValidate(HouseholdParamsSchema, "params"),
+      this.householdController.getMyLeaveRequest,
+    );
+
+    this.router.get(
+      "/:id/leave-requests",
+      zodValidate(HouseholdParamsSchema, "params"),
+      this.householdController.getPendingLeaveRequests,
+    );
+
+    this.router.patch(
+      "/:id/leave-requests/:requestId",
+      zodValidate(HouseholdLeaveRequestParamsSchema, "params"),
+      zodValidate(DecideHouseholdLeaveRequestSchema, "body"),
+      this.householdController.decideLeaveRequest,
+    );
+
+    this.router.post(
+      "/:id/transfer-ownership",
+      zodValidate(HouseholdParamsSchema, "params"),
+      zodValidate(TransferHouseholdOwnershipSchema, "body"),
+      this.householdController.transferOwnership,
     );
 
     this.router.get(

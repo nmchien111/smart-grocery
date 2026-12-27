@@ -48,12 +48,12 @@ export interface ShoppingList extends Entity {
 
   houseHold?: HouseholdSummary | null;
   shoppingListItems?: ShoppingListItem[];
+  totalAmount?: number | string | null;
 
   // Tùy chọn phục vụ hiển thị nhanh ở UI (nếu BE/store tổng hợp)
   checkedCount?: number;
   totalItemsCount?: number;
 }
-
 export interface CreateShoppingListPayload {
   householdId: string;
   name: string;

@@ -31,6 +31,10 @@ export const MoveFridgeItemLocationSchema = z.object({
   location: z.enum(StorageLocationEnum),
 });
 
+export const ConsumeFridgeItemSchema = z.object({
+  quantity: z.coerce.number().positive(),
+});
+
 export const FridgeItemQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   size: z.coerce.number().int().min(1).max(100).default(20),
@@ -45,4 +49,5 @@ export type MoveFridgeItemLocationDto = z.infer<
   typeof MoveFridgeItemLocationSchema
 >;
 export type FridgeItemQueryDto = z.infer<typeof FridgeItemQuerySchema>;
+export type ConsumeFridgeItemDto = z.infer<typeof ConsumeFridgeItemSchema>;
 export type FridgeItemParamsDto = z.infer<typeof FridgeItemParamsSchema>;

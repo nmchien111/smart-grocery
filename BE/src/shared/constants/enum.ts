@@ -216,6 +216,23 @@ export enum FridgeItemStatusEnum {
   DISCARDED = "DISCARDED", // Đã hủy / bỏ đi
 }
 
+export enum InventoryTransactionRefTypeEnum {
+  SHOPPING_LIST = "shoppingList",
+  ADJUSTMENT = "adjustment",
+  COOK = "cook",
+  WASTE = "waste",
+}
+
+export const inventoryTransactionRefTypeMap: Record<
+  InventoryTransactionRefTypeEnum,
+  string
+> = {
+  [InventoryTransactionRefTypeEnum.SHOPPING_LIST]: "Mua sắm",
+  [InventoryTransactionRefTypeEnum.ADJUSTMENT]: "Điều chỉnh",
+  [InventoryTransactionRefTypeEnum.COOK]: "Nấu ăn",
+  [InventoryTransactionRefTypeEnum.WASTE]: "Lãng phí",
+};
+
 export enum InventoryTransactionTypeEnum {
   PURCHASE_IN = "purchase_in", // Nhập lô sau mua sắm
   COOK_OUT = "cook_out", // Xuất kho FEFO khi nấu món

@@ -4,9 +4,10 @@ import { Request } from "express";
 import { EntityManager, IsNull, QueryFailedError } from "typeorm";
 import { Household } from "@/database/models/Household";
 import { HouseholdMember } from "@/database/models/HouseholdMember";
+import { HouseholdLeaveRequest } from "@/database/models/HouseholdLeaveRequest";
 import { User } from "@/database/models/User";
-import { RoleTypeEnum } from "@/database/models/Role";
-import { HouseholdMemberRoleEnum } from "@/shared/constants/enum";
+import { Role, RoleCodeEnum, RoleTypeEnum } from "@/database/models/Role";
+import { HouseholdLeaveRequestStatusEnum, HouseholdMemberRoleEnum } from "@/shared/constants/enum";
 import { withTransaction } from "@/shared/base/TransactionManager";
 import { HouseholdRepository } from "./household.repository";
 import { HouseholdService } from "./household.service";
@@ -26,7 +27,14 @@ const systemRequest = {
 
 describe("HouseholdService", () => {
   const service = new HouseholdService(new HouseholdRepository());
-  const users = { findOne: jest.fn<(options: unknown) => Promise<unknown>>() };
+  const users = {
+    findOne: jest.fn<(options: unknown) => Promise<unknown>>(),
+    update: jest.fn<(id: string, value: object) => Promise<unknown>>(),
+  };
+  const roles = {
+    find: jest.fn<(options: unknown) => Promise<unknown[]>>(),
+    findOne: jest.fn<(options: unknown) => Promise<unknown>>(),
+  };
   const members = {
     findOne: jest.fn<(options: unknown) => Promise<unknown>>(),
     createQueryBuilder: jest.fn<() => unknown>(),
@@ -42,6 +50,7 @@ describe("HouseholdService", () => {
   const manager = {
     getRepository: (entity: unknown) => {
       if (entity === User) return users;
+      if (entity === Role) return roles;
       if (entity === HouseholdMember) return members;
       if (entity === Household) return households;
       throw new Error("Unexpected repository");
@@ -50,9 +59,243 @@ describe("HouseholdService", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    users.findOne.mockResolvedValue({ id: userId });
+    users.findOne.mockResolvedValue({ id: userId, isActive: true, canLogin: true });
+    roles.find.mockResolvedValue([{ id: "assigned-role" }]);
+    roles.findOne.mockResolvedValue(null);
     members.findOne.mockResolvedValue(null);
     jest.mocked(withTransaction).mockImplementation(async (callback) => callback(manager));
+  });
+
+  describe("HouseholdService leave requests", () => {
+    const service = new HouseholdService(new HouseholdRepository());
+    const ownerId = "00000000-0000-4000-8000-000000000011";
+    const memberUserId = "00000000-0000-4000-8000-000000000012";
+    const ownerMemberId = "00000000-0000-4000-8000-000000000021";
+    const memberId = "00000000-0000-4000-8000-000000000022";
+    const requestId = "00000000-0000-4000-8000-000000000031";
+    const ownerReq = { user: { userId: ownerId } } as Request;
+    const memberReq = { user: { userId: memberUserId } } as Request;
+    type Member = { id: string; userId: string; householdId: string; role: HouseholdMemberRoleEnum; leftAt: Date | null };
+    type Account = { id: string; username: string; roleId: string | null; isActive: boolean; canLogin: boolean };
+    type Leave = { id: string; memberId: string; status: HouseholdLeaveRequestStatusEnum; decidedById: string | null; decidedAt: Date | null };
+    let memberRecords: Member[];
+    let accounts: Account[];
+    let leave: Leave | null;
+    const roleRecords = [
+      { id: "owner-role", code: RoleCodeEnum.OWNER, type: RoleTypeEnum.USER },
+      { id: "member-role", code: RoleCodeEnum.MEMBER, type: RoleTypeEnum.USER },
+      { id: "none-role", code: RoleCodeEnum.NO_HOUSEHOLD, type: RoleTypeEnum.USER },
+      { id: "system-role", code: null, type: RoleTypeEnum.SYSTEM },
+    ];
+    const users = {
+      findOne: jest.fn(async (options: { where: { id: string } }) =>
+        accounts.find((account) => account.id === options.where.id) ?? null),
+      update: jest.fn(async (id: string, value: Partial<Account>) => {
+        const account = accounts.find((record) => record.id === id);
+        if (account) Object.assign(account, value);
+      }),
+    };
+    const roles = {
+      findOne: jest.fn(async (options: { where: { id: string } }) =>
+        roleRecords.find((role) => role.id === options.where.id) ?? null),
+      find: jest.fn(async (options: { where: { code: RoleCodeEnum } }) =>
+        roleRecords.filter((role) => role.code === options.where.code)),
+    };
+    const members = {
+      findOne: jest.fn(async (options: { where: { id?: string; userId?: string; householdId?: string; role?: HouseholdMemberRoleEnum } }) =>
+        memberRecords.find((member) =>
+          !member.leftAt &&
+          (!options.where.id || member.id === options.where.id) &&
+          (!options.where.userId || member.userId === options.where.userId) &&
+          (!options.where.householdId || member.householdId === options.where.householdId) &&
+          (!options.where.role || member.role === options.where.role)) ?? null),
+      update: jest.fn(async (id: string, value: Partial<Member>) => {
+        const member = memberRecords.find((record) => record.id === id);
+        if (member) Object.assign(member, value);
+      }),
+    };
+    const requests = {
+      findOne: jest.fn(async (options: { where: { id?: string; memberId?: string; status?: HouseholdLeaveRequestStatusEnum } }) =>
+        leave &&
+        (!options.where.id || leave.id === options.where.id) &&
+        (!options.where.memberId || leave.memberId === options.where.memberId) &&
+        (!options.where.status || leave.status === options.where.status) ? leave : null),
+      create: jest.fn((value: object) => ({ id: requestId, ...value })),
+      save: jest.fn(async (value: object) => {
+        leave = value as Leave;
+        return leave;
+      }),
+      update: jest.fn(async (id: string, value: Partial<Leave>) => {
+        if (leave?.id === id) Object.assign(leave, value);
+      }),
+      createQueryBuilder: jest.fn<() => unknown>(),
+    };
+    const households = {
+      findOne: jest.fn(async () => ({ id: householdId })),
+      update: jest.fn(async (_id: string, _value: object) => {}),
+    };
+    const manager = {
+      getRepository: (entity: unknown) => {
+        if (entity === User) return users;
+        if (entity === Role) return roles;
+        if (entity === HouseholdMember) return members;
+        if (entity === HouseholdLeaveRequest) return requests;
+        if (entity === Household) return households;
+        throw new Error("Unexpected repository");
+      },
+    } as unknown as EntityManager;
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      memberRecords = [
+        { id: ownerMemberId, userId: ownerId, householdId, role: HouseholdMemberRoleEnum.OWNER, leftAt: null },
+        { id: memberId, userId: memberUserId, householdId, role: HouseholdMemberRoleEnum.MEMBER, leftAt: null },
+      ];
+      accounts = [
+        { id: ownerId, username: "owner", roleId: "owner-role", isActive: true, canLogin: true },
+        { id: memberUserId, username: "member", roleId: "member-role", isActive: true, canLogin: true },
+      ];
+      leave = null;
+      jest.mocked(withTransaction).mockImplementation(async (callback) => callback(manager));
+    });
+
+    it("creates one pending request for an active member without changing their membership", async () => {
+      const result = await service.createLeaveRequest(householdId, memberReq);
+      expect(result).toMatchObject({ memberId, status: HouseholdLeaveRequestStatusEnum.PENDING, creatorId: memberUserId });
+      expect(members.update).not.toHaveBeenCalled();
+      expect(users.update).not.toHaveBeenCalled();
+      await expect(service.createLeaveRequest(householdId, memberReq)).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it("rejects owners and non-members when creating requests", async () => {
+      await expect(service.createLeaveRequest(householdId, ownerReq)).rejects.toMatchObject({ statusCode: 409 });
+      await expect(service.createLeaveRequest("other-household", memberReq)).rejects.toMatchObject({ statusCode: 403 });
+      expect(requests.save).not.toHaveBeenCalled();
+    });
+
+    it("translates a concurrent pending-request unique violation", async () => {
+      requests.save.mockRejectedValueOnce(new QueryFailedError(
+        "INSERT", [], Object.assign(new Error("duplicate"), { code: "23505", constraint: "uq_household_leave_request_pending" }),
+      ));
+      await expect(service.createLeaveRequest(householdId, memberReq)).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it("lets a member view only their own latest request", async () => {
+      await service.createLeaveRequest(householdId, memberReq);
+      expect(await service.findMyLeaveRequest(householdId, memberReq, manager)).toMatchObject({ memberId });
+      expect(await service.findMyLeaveRequest(householdId, ownerReq, manager)).toBeNull();
+      await expect(service.findMyLeaveRequest("other-household", memberReq, manager)).rejects.toMatchObject({ statusCode: 403 });
+    });
+
+    it("lets only the household owner list pending requests with limited member details", async () => {
+      const query = {
+        innerJoinAndSelect: jest.fn().mockReturnThis(),
+        select: jest.fn().mockReturnThis(),
+        where: jest.fn().mockReturnThis(),
+        andWhere: jest.fn().mockReturnThis(),
+        orderBy: jest.fn().mockReturnThis(),
+        addOrderBy: jest.fn().mockReturnThis(),
+        getMany: jest.fn<() => Promise<object[]>>().mockResolvedValue([{
+          id: requestId, memberId, createdAt: new Date("2026-01-01"),
+          member: { id: memberId, userId: memberUserId, user: { id: memberUserId, name: "Member", email: "private" } },
+        }]),
+      };
+      requests.createQueryBuilder.mockReturnValue(query);
+      await expect(service.findPendingLeaveRequests(householdId, memberReq, manager)).rejects.toMatchObject({ statusCode: 403 });
+      expect(await service.findPendingLeaveRequests(householdId, ownerReq, manager)).toEqual([{
+        id: requestId, memberId, userId: memberUserId, name: "Member", createdAt: new Date("2026-01-01"),
+      }]);
+      expect(query.where).toHaveBeenCalledWith("member.householdId = :householdId", { householdId });
+    });
+
+    it("approves once, ending membership and assigning the no-household role in the transaction", async () => {
+      await service.createLeaveRequest(householdId, memberReq);
+      const result = await service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, ownerReq);
+      expect(result).toMatchObject({ status: HouseholdLeaveRequestStatusEnum.APPROVED, decidedById: ownerId, decidedAt: expect.any(Date) });
+      expect(memberRecords[1].leftAt).toEqual(result.decidedAt);
+      expect(accounts[1].roleId).toBe("none-role");
+      expect(withTransaction).toHaveBeenCalledTimes(2);
+      expect(requests.update).toHaveBeenCalledWith(requestId, expect.objectContaining({ status: HouseholdLeaveRequestStatusEnum.APPROVED }));
+      await expect(service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, ownerReq)).rejects.toMatchObject({ statusCode: 404 });
+    });
+
+    it("rejects without changing membership or account role and prevents a second decision", async () => {
+      await service.createLeaveRequest(householdId, memberReq);
+      await service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.REJECTED, ownerReq);
+      expect(memberRecords[1].leftAt).toBeNull();
+      expect(users.update).not.toHaveBeenCalled();
+      await expect(service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, ownerReq)).rejects.toMatchObject({ statusCode: 409 });
+    });
+
+    it("prevents non-owners and owners of other households from deciding", async () => {
+      await service.createLeaveRequest(householdId, memberReq);
+      await expect(service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, memberReq)).rejects.toMatchObject({ statusCode: 403 });
+      await expect(service.decideLeaveRequest("other-household", requestId, HouseholdLeaveRequestStatusEnum.APPROVED, ownerReq)).rejects.toMatchObject({ statusCode: 403 });
+      expect(members.update).not.toHaveBeenCalled();
+      expect(requests.update).not.toHaveBeenCalled();
+    });
+
+    it("preserves a SYSTEM account's role when its membership ends", async () => {
+      accounts[1].roleId = "system-role";
+      await service.createLeaveRequest(householdId, memberReq);
+      await service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, ownerReq);
+      expect(accounts[1].roleId).toBe("system-role");
+      expect(users.update).not.toHaveBeenCalled();
+      expect(memberRecords[1].leftAt).toEqual(expect.any(Date));
+    });
+
+    it("does not end membership when the no-household role is not configured", async () => {
+      await service.createLeaveRequest(householdId, memberReq);
+      roles.find.mockResolvedValueOnce([]);
+      await expect(service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, ownerReq)).rejects.toMatchObject({ statusCode: 500 });
+      expect(memberRecords[1].leftAt).toBeNull();
+      expect(requests.update).not.toHaveBeenCalled();
+      expect(users.update).not.toHaveBeenCalled();
+    });
+
+    it("transfers ownership immediately so the former owner can request to leave", async () => {
+      await service.transferOwnership(householdId, memberId, ownerReq);
+      expect(memberRecords[0].role).toBe(HouseholdMemberRoleEnum.MEMBER);
+      expect(memberRecords[1].role).toBe(HouseholdMemberRoleEnum.OWNER);
+      expect(accounts[0].roleId).toBe("member-role");
+      expect(accounts[1].roleId).toBe("owner-role");
+      expect(households.update).toHaveBeenCalledWith(householdId, { lastOwnerId: memberUserId, updaterId: ownerId });
+      await service.createLeaveRequest(householdId, ownerReq);
+      await service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, memberReq);
+      expect(accounts[0].roleId).toBe("none-role");
+      expect(memberRecords[0].leftAt).toEqual(expect.any(Date));
+    });
+
+    it("does not transfer to a member with a pending request, an inactive account, or another household", async () => {
+      await service.createLeaveRequest(householdId, memberReq);
+      await expect(service.transferOwnership(householdId, memberId, ownerReq)).rejects.toMatchObject({ statusCode: 409 });
+      leave = null;
+      accounts[1].isActive = false;
+      await expect(service.transferOwnership(householdId, memberId, ownerReq)).rejects.toMatchObject({ statusCode: 409 });
+      accounts[1].isActive = true;
+      memberRecords[1].householdId = "other-household";
+      await expect(service.transferOwnership(householdId, memberId, ownerReq)).rejects.toMatchObject({ statusCode: 404 });
+      expect(members.update).not.toHaveBeenCalled();
+    });
+
+    it("preserves SYSTEM roles during ownership transfer", async () => {
+      accounts[0].roleId = "system-role";
+      accounts[1].roleId = "system-role";
+      await service.transferOwnership(householdId, memberId, ownerReq);
+      expect(users.update).not.toHaveBeenCalled();
+      expect(memberRecords.map((member) => member.role)).toEqual([HouseholdMemberRoleEnum.MEMBER, HouseholdMemberRoleEnum.OWNER]);
+    });
+
+    it("preserves the built-in admin account's role during transfer and departure", async () => {
+      accounts[0].username = "admin";
+      accounts[0].roleId = null;
+      await service.transferOwnership(householdId, memberId, ownerReq);
+      expect(accounts[0].roleId).toBeNull();
+      await service.createLeaveRequest(householdId, ownerReq);
+      await service.decideLeaveRequest(householdId, requestId, HouseholdLeaveRequestStatusEnum.APPROVED, memberReq);
+      expect(accounts[0].roleId).toBeNull();
+      expect(users.update).not.toHaveBeenCalledWith(ownerId, expect.anything());
+    });
   });
 
   it("creates a household and OWNER using the authenticated user in one transaction", async () => {
@@ -69,6 +312,10 @@ describe("HouseholdService", () => {
     expect(members.create).toHaveBeenCalledWith(expect.objectContaining({
       householdId, userId, role: HouseholdMemberRoleEnum.OWNER,
     }));
+    expect(roles.find).toHaveBeenCalledWith(expect.objectContaining({
+      where: { code: RoleCodeEnum.OWNER, type: RoleTypeEnum.USER, deletedAt: IsNull() },
+    }));
+    expect(users.update).toHaveBeenCalledWith(userId, { roleId: "assigned-role" });
     expect(withTransaction).toHaveBeenCalledTimes(1);
     expect(users.findOne).toHaveBeenCalledWith(expect.objectContaining({
       lock: { mode: "pessimistic_write" },
@@ -95,6 +342,8 @@ describe("HouseholdService", () => {
   });
 
   it("only lets the owner update a household", async () => {
+    users.findOne.mockResolvedValue({ id: userId, roleId: "owner-role" });
+    roles.findOne.mockResolvedValue({ code: RoleCodeEnum.OWNER, type: RoleTypeEnum.USER });
     members.findOne.mockResolvedValue({ role: HouseholdMemberRoleEnum.MEMBER });
     await expect(service.update(householdId, { name: "New" }, manager, request)).rejects.toMatchObject({ statusCode: 403 });
     expect(households.update).not.toHaveBeenCalled();
@@ -249,6 +498,8 @@ describe("HouseholdService", () => {
   });
 
   it("denies invite management to non-owners and inactive households", async () => {
+    users.findOne.mockResolvedValue({ id: userId, roleId: "owner-role" });
+    roles.findOne.mockResolvedValue({ code: RoleCodeEnum.OWNER, type: RoleTypeEnum.USER });
     members.findOne.mockResolvedValue({ role: HouseholdMemberRoleEnum.MEMBER });
     await expect(service.createInviteCode(householdId, request)).rejects.toMatchObject({ statusCode: 403 });
     await expect(service.revokeInviteCode(householdId, request)).rejects.toMatchObject({ statusCode: 403 });
@@ -278,10 +529,41 @@ describe("HouseholdService", () => {
     expect(members.create).toHaveBeenCalledWith({
       householdId, userId, role: HouseholdMemberRoleEnum.MEMBER, creatorId: userId,
     });
+    expect(roles.find).toHaveBeenCalledWith(expect.objectContaining({
+      where: { code: RoleCodeEnum.MEMBER, type: RoleTypeEnum.USER, deletedAt: IsNull() },
+    }));
+    expect(users.update).toHaveBeenCalledWith(userId, { roleId: "assigned-role" });
     expect(households.findOne).toHaveBeenCalledWith(expect.objectContaining({
       where: expect.objectContaining({ inviteCode, isActive: true, status: "ACTIVE" }),
       lock: { mode: "pessimistic_write" },
     }));
+  });
+
+  it("does not create membership when the required household role is missing", async () => {
+    roles.find.mockResolvedValue([]);
+    await expect(service.create({ name: "Home" }, undefined, request)).rejects.toMatchObject({ statusCode: 500 });
+    expect(households.save).not.toHaveBeenCalled();
+    expect(members.save).not.toHaveBeenCalled();
+    expect(users.update).not.toHaveBeenCalled();
+  });
+
+  it("does not replace a system administrator role when creating a household", async () => {
+    await service.create({ name: "Home" }, undefined, systemRequest);
+    expect(roles.find).not.toHaveBeenCalled();
+    expect(users.update).not.toHaveBeenCalled();
+    expect(members.create).toHaveBeenCalledWith(expect.objectContaining({
+      role: HouseholdMemberRoleEnum.OWNER,
+    }));
+  });
+
+  it("does not join when the member role is missing", async () => {
+    roles.find.mockResolvedValue([]);
+    households.findOne.mockResolvedValue({
+      id: householdId, name: "Home", inviteExpiresAt: new Date(Date.now() + 60_000),
+    });
+    await expect(service.joinByInvite("a".repeat(32), request)).rejects.toMatchObject({ statusCode: 500 });
+    expect(members.save).not.toHaveBeenCalled();
+    expect(users.update).not.toHaveBeenCalled();
   });
 
   it("rejects expired, revoked or invalid invites and existing members", async () => {

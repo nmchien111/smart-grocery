@@ -16,6 +16,7 @@ import { asyncHandler, sendResponse } from "@/shared/utils/controller.utils";
 import {
   FridgeItemQuerySchema,
   MoveFridgeItemLocationSchema,
+  ConsumeFridgeItemSchema,
 } from "./fridgeItem.validator";
 
 @injectable()
@@ -111,6 +112,32 @@ export class FridgeItemController extends BaseController<FridgeItem> {
       res,
       data: item ?? updated,
       message: "Chuyển vị trí thành công",
+    });
+  });
+
+  consume = asyncHandler(async (req: Request, res: Response) => {
+    const userId = getShoppingUserId(req);
+    const { quantity } = ConsumeFridgeItemSchema.parse(req.body);
+    const consumed = await this.service.consume(
+      req.params.id,
+      userId,
+      quantity,
+    );
+
+    const item = await DatabaseConfig.manager
+      .createQueryBuilder(FridgeItem, "fridge")
+      .leftJoinAndSelect("fridge.ingredient", "ingredient")
+      .leftJoinAndSelect("fridge.unit", "unit")
+      .where("fridge.id = :id", { id: consumed.id })
+      .andWhere("fridge.householdId = :householdId", {
+        householdId: consumed.householdId,
+      })
+      .getOne();
+
+    sendResponse({
+      res,
+      data: item ?? consumed,
+      message: "Tiêu thụ thực phẩm thành công",
     });
   });
 }

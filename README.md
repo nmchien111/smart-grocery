@@ -139,8 +139,14 @@ và chưa bị xóa. Tạo hộ và membership OWNER chạy trong cùng transact
 xem hộ mình tham gia và OWNER được cập nhật; SYSTEM và admin tổng được xem các hộ
 và cập nhật hộ đang hoạt động. OWNER có thể tạo hoặc thu hồi mã mời; user đăng
 nhập có thể dùng mã còn hạn để tham gia với vai trò MEMBER. API xóa tạm khóa
-(503). Schema đã chuẩn bị yêu cầu rời và OWNER cuối, nhưng chưa có luồng duyệt
-rời, chuyển OWNER, lưu trữ hay khôi phục. FE có giao diện mời và tham gia bằng mã.
+(503). Giao diện chi tiết thành viên hỗ trợ chuyển OWNER; MEMBER có thể gửi
+yêu cầu rời và xem trạng thái chờ duyệt. OWNER xem yêu cầu đang chờ trên bảng
+thành viên và duyệt hoặc từ chối trong chi tiết thành viên.
+OWNER phải chuyển quyền cho MEMBER đang hoạt
+động, không có yêu cầu rời đang chờ, trước khi gửi yêu cầu rời; OWNER mới
+duyệt hoặc từ chối yêu cầu. Trang gia đình làm mới trạng thái định kỳ khi
+đang mở. Chưa có luồng lưu trữ hay khôi phục; FE cũng có giao diện mời và
+tham gia bằng mã.
 
 Role hệ thống gồm `SYSTEM` và `USER`; `OWNER`/`MEMBER` thuộc membership gia đình,
 không phải role hệ thống. Tài khoản `admin` không cần role và có quyền quản trị;
@@ -233,6 +239,9 @@ mobile riêng, các route không có trang mobile riêng dùng lại trang deskt
 | Thành viên           | `GET /v1/household/:id/members`                                                        | Thành viên đang tham gia hoặc admin hệ thống được xem tên, vai trò và ngày tham gia; không trả thông tin sức khỏe hoặc liên hệ. |
 | Mã mời               | `POST`/`DELETE /v1/household/:id/invite-code`                                          | Chỉ OWNER của hộ đang hoạt động; tạo mã mới thay mã cũ.                                                                         |
 | Tham gia             | `POST /v1/household/join`                                                              | Gửi `{ "inviteCode": "..." }`; user chưa có membership được thêm làm MEMBER.                                                    |
+| Yêu cầu rời          | `POST /v1/household/:id/leave-requests`, `GET /v1/household/:id/leave-requests/me`      | MEMBER gửi yêu cầu hoặc xem yêu cầu gần nhất của mình; `data: null` khi chưa có yêu cầu.                                       |
+| Duyệt yêu cầu rời    | `GET /v1/household/:id/leave-requests`, `PATCH /v1/household/:id/leave-requests/:requestId` | Chỉ OWNER được xem yêu cầu đang chờ và gửi `{ "decision": "APPROVED" }` hoặc `{ "decision": "REJECTED" }`.              |
+| Chuyển chủ hộ        | `POST /v1/household/:id/transfer-ownership`                                            | OWNER gửi `{ "memberId": "..." }` là ID membership của MEMBER nhận quyền.                                                      |
 | Hộ gia đình          | `DELETE /v1/household/:id`                                                             | Tạm khóa, trả 503.                                                                                                              |
 | Quản trị và tiện ích | `/v1/user`, `/v1/role`, `/v1/attribute`, `/v1/file`, `/v1/code`                        | Cần xác thực; quyền tùy thao tác.                                                                                               |
 | Nguyên liệu          | `GET`/`POST /v1/ingredient`, `GET`/`PUT`/`DELETE /v1/ingredient/:id`                   | Cần xác thực và quyền Ingredient; quy đổi riêng gửi trong trường `units`.                                                       |
@@ -277,7 +286,7 @@ TypeORM hiện đăng ký `User`, `Role`, `Attribute`, `File`, `Notification`,
 | `RoleTypeEnum`                    | `SYSTEM` (`system`), `USER` (`user`): loại role hệ thống.       |
 | `HouseholdMemberRoleEnum`         | `OWNER`, `MEMBER`: vai trò trong hộ, tách khỏi role hệ thống.   |
 | `HouseholdStatusEnum`             | `ACTIVE`, `ARCHIVED`; chưa có luồng lưu trữ/khôi phục.          |
-| `HouseholdLeaveRequestStatusEnum` | `PENDING`, `APPROVED`, `REJECTED`; luồng duyệt chưa triển khai. |
+| `HouseholdLeaveRequestStatusEnum` | `PENDING`, `APPROVED`, `REJECTED`; có API gửi và xử lý yêu cầu. |
 
 Ngoài ra có enum cho kho, công thức và kế hoạch bữa ăn trong
 `BE/src/shared/constants/enum.ts`; khai báo enum chưa đồng nghĩa nghiệp vụ đã hoạt động.
@@ -353,7 +362,7 @@ không coi việc kế thừa soft delete là cho phép sửa hoặc xóa giao d
 | **`roles`**                    | Định nghĩa vai trò hệ thống và quyền hạn theo module.                                         | `name`, `type` (`SYSTEM`/`USER`), `permissions` (`JSONB` lưu dạng `{ module: ["create", "read", "update", "delete"] }`).                       | 1-N tới `users`.                                                                            |
 | **`households`**               | Đại diện cho một nhóm hộ gia đình dùng chung tủ lạnh, danh sách mua sắm và kế hoạch bữa ăn.   | `code`, `name`, `inviteCode` (`UNIQUE`), `inviteExpiresAt`, `status` (`ACTIVE`/`ARCHIVED`), `createdById`, `lastOwnerId`.                      | N-1 tới `users` (người tạo và OWNER cuối); 1-N tới `household_members`.                     |
 | **`household_members`**        | Bảng nối quản lý thành viên và quyền trong từng hộ gia đình.                                  | `householdId`, `userId`, `role` (`OWNER`/`MEMBER`), `joinedAt`, `leftAt`. Mỗi user tối đa một membership với `leftAt` và `deletedAt` đều NULL. | N-1 tới `households`, `users`.                                                              |
-| **`household_leave_requests`** | Chuẩn bị lưu yêu cầu rời hộ; nghiệp vụ duyệt chưa triển khai.                                 | `memberId`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `decidedById`, `decidedAt`. Mỗi membership tối đa một yêu cầu PENDING chưa xóa.        | N-1 tới `household_members`, `users`.                                                       |
+| **`household_leave_requests`** | Lưu yêu cầu rời hộ và quyết định duyệt/từ chối.                                              | `memberId`, `status` (`PENDING`/`APPROVED`/`REJECTED`), `decidedById`, `decidedAt`. Mỗi membership tối đa một yêu cầu PENDING chưa xóa.        | N-1 tới `household_members`, `users`.                                                       |
 | **`user_dietary_profiles`**    | Hồ sơ ăn uống và dinh dưỡng cá nhân hoặc cả gia đình để lọc công thức và làm ngữ cảnh cho AI. | `userId`, `householdId`, `dietType` (`DietTypeEnum`), `allergies` (`JSONB`), `dislikedIngredients` (`JSONB`), `calorieTarget`.                 | N-1 tới `users`, `households`.                                                              |
 
 ---

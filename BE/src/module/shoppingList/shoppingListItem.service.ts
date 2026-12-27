@@ -13,6 +13,7 @@ import {
   ShoppingListItemQueryDto,
   UpdateShoppingListItemDto,
 } from "./shoppingList.validator";
+import { recalculateShoppingListTotal } from "./shoppingList.util";
 
 const itemSelect: FindOptionsSelect<ShoppingListItem> = {
   id: true,
@@ -30,7 +31,48 @@ const itemSelect: FindOptionsSelect<ShoppingListItem> = {
 
 @injectable()
 export class ShoppingListItemService {
-  private async findItem(manager: EntityManager, listId: string, itemId: string): Promise<ShoppingListItem> {
+  private async assertEditableList(
+    manager: EntityManager,
+    listId: string,
+    userId: string,
+  ): Promise<void> {
+    const list = await getShoppingListForUser(manager, listId, userId, true);
+    if (list.status === ShoppingListStatusEnum.COMPLETED) {
+      throw new ConflictError("Danh sách đã hoàn thành");
+    }
+  }
+
+  private async findItemForWrite(
+    manager: EntityManager,
+    listId: string,
+    itemId: string,
+  ): Promise<ShoppingListItem> {
+    const item = await manager.findOne(ShoppingListItem, {
+      where: { id: itemId, shoppingListId: listId },
+      lock: { mode: "pessimistic_write" },
+    });
+    if (!item) throw new NotFoundError("Không tìm thấy món trong danh sách");
+    return item;
+  }
+
+  private async assertNotLinkedToFridge(
+    manager: EntityManager,
+    itemId: string,
+    message: string,
+  ): Promise<void> {
+    const fridgeItem = await manager.findOne(FridgeItem, {
+      where: { shoppingListItemId: itemId },
+      select: { id: true },
+      withDeleted: true,
+    });
+    if (fridgeItem) throw new ConflictError(message);
+  }
+
+  private async findItem(
+    manager: EntityManager,
+    listId: string,
+    itemId: string,
+  ): Promise<ShoppingListItem> {
     const item = await manager.findOne(ShoppingListItem, {
       where: { id: itemId, shoppingListId: listId },
       select: itemSelect,
@@ -68,63 +110,68 @@ export class ShoppingListItemService {
     return this.findItem(manager, listId, itemId);
   }
 
-  async create(listId: string, userId: string, data: CreateShoppingListItemDto) {
+  async create(
+    listId: string,
+    userId: string,
+    data: CreateShoppingListItemDto,
+  ) {
     return withTransaction(async (manager) => {
-      const list = await getShoppingListForUser(manager, listId, userId, true);
-      if (list.status === ShoppingListStatusEnum.COMPLETED) throw new ConflictError("Danh sách đã hoàn thành");
+      await this.assertEditableList(manager, listId, userId);
       await validateIngredientUnit(manager, data.ingredientId, data.unitId);
-      const item = await manager.save(ShoppingListItem, manager.create(ShoppingListItem, {
-        ...data,
-        shoppingListId: listId,
-        creatorId: userId,
-      }));
+      const item = await manager.save(
+        ShoppingListItem,
+        manager.create(ShoppingListItem, {
+          ...data,
+          shoppingListId: listId,
+          creatorId: userId,
+        }),
+      );
+      await recalculateShoppingListTotal(manager, listId, userId);
       return this.findItem(manager, listId, item.id);
     });
   }
 
-  async update(listId: string, itemId: string, userId: string, data: UpdateShoppingListItemDto) {
+  async update(
+    listId: string,
+    itemId: string,
+    userId: string,
+    data: UpdateShoppingListItemDto,
+  ) {
     return withTransaction(async (manager) => {
-      const list = await getShoppingListForUser(manager, listId, userId, true);
-      if (list.status === ShoppingListStatusEnum.COMPLETED) throw new ConflictError("Danh sách đã hoàn thành");
-      const item = await manager.findOne(ShoppingListItem, {
-        where: { id: itemId, shoppingListId: listId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!item) throw new NotFoundError("Không tìm thấy món trong danh sách");
+      await this.assertEditableList(manager, listId, userId);
+      const item = await this.findItemForWrite(manager, listId, itemId);
+
       const ingredientId = data.ingredientId ?? item.ingredientId;
       const unitId = data.unitId ?? item.unitId;
       if (ingredientId !== item.ingredientId || unitId !== item.unitId) {
-        const fridgeItem = await manager.findOne(FridgeItem, {
-          where: { shoppingListItemId: item.id },
-          select: { id: true },
-          withDeleted: true,
-        });
-        if (fridgeItem) {
-          throw new ConflictError("Không thể đổi nguyên liệu hoặc đơn vị của món đã nhập kho");
-        }
+        await this.assertNotLinkedToFridge(
+          manager,
+          item.id,
+          "Không thể đổi nguyên liệu hoặc đơn vị của món đã nhập kho",
+        );
       }
+
       await validateIngredientUnit(manager, ingredientId, unitId);
-      await manager.update(ShoppingListItem, item.id, { ...data, updaterId: userId });
+      await manager.update(ShoppingListItem, item.id, {
+        ...data,
+        updaterId: userId,
+      });
+      await recalculateShoppingListTotal(manager, listId, userId);
       return this.findItem(manager, listId, item.id);
     });
   }
 
   async delete(listId: string, itemId: string, userId: string): Promise<void> {
     await withTransaction(async (manager) => {
-      const list = await getShoppingListForUser(manager, listId, userId, true);
-      if (list.status === ShoppingListStatusEnum.COMPLETED) throw new ConflictError("Danh sách đã hoàn thành");
-      const item = await manager.findOne(ShoppingListItem, {
-        where: { id: itemId, shoppingListId: listId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!item) throw new NotFoundError("Không tìm thấy món trong danh sách");
-      const fridgeItem = await manager.findOne(FridgeItem, {
-        where: { shoppingListItemId: item.id },
-        select: { id: true },
-        withDeleted: true,
-      });
-      if (fridgeItem) throw new ConflictError("Không thể xóa món đã được nhập kho");
+      await this.assertEditableList(manager, listId, userId);
+      const item = await this.findItemForWrite(manager, listId, itemId);
+      await this.assertNotLinkedToFridge(
+        manager,
+        item.id,
+        "Không thể xóa món đã được nhập kho",
+      );
       await manager.delete(ShoppingListItem, item.id);
+      await recalculateShoppingListTotal(manager, listId, userId);
     });
   }
 }

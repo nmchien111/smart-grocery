@@ -24,6 +24,9 @@ export class HouseholdLeaveRequest extends BaseEntity {
   })
   status: HouseholdLeaveRequestStatusEnum;
 
+  @Column({ type: "text", nullable: true, default: null })
+  reason: string | null;
+
   @Column({ type: "uuid", nullable: true, default: null })
   decidedById: string | null;
 

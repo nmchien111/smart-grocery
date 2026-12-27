@@ -3,6 +3,7 @@ import { Response } from "express";
 import { BaseService } from "@/shared/base/BaseService";
 import { LoginDto, RegisterDto } from "./auth.validator";
 import { AuthUtils } from "@/shared/utils/auth.utils";
+import DatabaseConfig from "@/config/database";
 import { AuthTokens } from "@/shared/types/interfaces";
 import {
   UnauthorizedError,
@@ -15,13 +16,14 @@ import {
 import { AuthRepository } from "./auth.repository";
 import { AuthRelations, AuthSelectFull } from "./auth.select";
 import { User } from "@/database/models/User";
-import { RoleTypeEnum } from "@/database/models/Role";
 import { ErrorsMessages } from "@/shared/constants/errors";
 import { AUTH_TYPES } from "./auth.types";
 import {
   createFullPermissions,
   isSystemAdmin,
 } from "@/shared/middleware/permission.middleware";
+import { RoleCodeEnum } from "@/database/models/Role";
+import { findHouseholdRole } from "@/module/permission/householdRoles";
 
 export interface RegisterUserDto {
   id: string;
@@ -61,12 +63,13 @@ export class AuthService extends BaseService<User> {
       throw new ConflictError("Tên đăng nhập đã được sử dụng");
     }
 
-    const userRole = await this.repository.findDefaultUserRole(
-      RoleTypeEnum.USER,
+    const userRole = await findHouseholdRole(
+      DatabaseConfig.manager,
+      RoleCodeEnum.NO_HOUSEHOLD,
     );
     if (!userRole) {
       throw new InternalServerError(
-        "Thiếu cấu hình role mặc định USER trong hệ thống",
+        "Thiếu cấu hình vai trò mặc định no_household trong hệ thống",
       );
     }
 

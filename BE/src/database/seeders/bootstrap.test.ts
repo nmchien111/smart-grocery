@@ -15,6 +15,7 @@ describe("bootstrap", () => {
   };
   const roles = {
     findOne: jest.fn<() => Promise<object | null>>(),
+    find: jest.fn<() => Promise<object[]>>(),
     create: jest.fn<(data: object) => object>((data) => data),
     save: jest.fn<(data: object) => Promise<object>>(async (data) => data),
   };
@@ -32,13 +33,18 @@ describe("bootstrap", () => {
     users.findOne.mockResolvedValue(null);
     users.count.mockResolvedValue(0);
     roles.findOne.mockResolvedValue(null);
+    roles.find.mockResolvedValue([]);
   });
 
-  it("creates the two roles and a role-free admin using a hashed password", async () => {
+  it("creates default roles and a role-free admin using a hashed password", async () => {
     const hash = jest.spyOn(AuthUtils, "hashPassword").mockResolvedValueOnce("hashed");
     await bootstrap(manager, "a-safe-password");
     expect(roles.create).toHaveBeenCalledWith(expect.objectContaining({ type: RoleTypeEnum.USER }));
     expect(roles.create).toHaveBeenCalledWith(expect.objectContaining({ type: RoleTypeEnum.SYSTEM }));
+    expect(roles.create).toHaveBeenCalledWith(expect.objectContaining({
+      name: "Người không có gia đình",
+      permissions: { household: ["create", "read"] },
+    }));
     expect(users.create).toHaveBeenCalledWith(expect.objectContaining({
       username: "admin", roleId: null, password: "hashed",
     }));
@@ -57,6 +63,11 @@ describe("bootstrap", () => {
     roles.findOne
       .mockResolvedValueOnce({ type: RoleTypeEnum.USER, deletedAt: null })
       .mockResolvedValueOnce({ type: RoleTypeEnum.SYSTEM, deletedAt: null });
+    roles.find.mockResolvedValue([{
+      type: RoleTypeEnum.USER,
+      deletedAt: null,
+      permissions: { household: ["create", "read"] },
+    }]);
     const hash = jest.spyOn(AuthUtils, "hashPassword");
     await bootstrap(manager, "a-safe-password");
     expect(users.save).not.toHaveBeenCalled();

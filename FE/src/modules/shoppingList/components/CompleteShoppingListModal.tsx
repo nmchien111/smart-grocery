@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Alert, App, Button, Checkbox, DatePicker, Form, InputNumber, Modal, Select, Skeleton } from "antd";
 import type { Dayjs } from "dayjs";
-import { getData, postData } from "@/shared/api/apiClient";
+import { getData } from "@/shared/api/apiClient";
 import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import type { ShoppingListItem } from "../shoppingList.model";
+import { useCompleteShoppingList } from "../shoppingList.store";
 
 type Batch = {
   quantity: number;
@@ -65,53 +66,15 @@ export function CompleteShoppingListModal({ listId, userId, householdId, onClose
 
 function CompletionForm({ listId, items, onClose, onPendingChange }: { listId: string; items: ShoppingListItem[]; onClose: () => void; onPendingChange: (pending: boolean) => void }) {
   const [form] = Form.useForm<FormValues>();
-  const queryClient = useQueryClient();
   const { message } = App.useApp();
   const purchased = items.filter((item) => item.isPurchased);
   const unpurchasedCount = items.length - purchased.length;
 
-  const complete = useMutation({
-    onMutate: () => onPendingChange(true),
-    mutationFn: (values: FormValues) =>
-      postData(`${apiEndpoint.shoppingList.base}/${encodeURIComponent(listId)}/complete`, {
-        confirmUnpurchased: values.confirmUnpurchased ?? false,
-        items: values.items.map((item) => ({
-          itemId: item.itemId,
-          batches: item.batches.map((batch) => ({
-            quantity: batch.quantity,
-            location: batch.location,
-            expiryDate: batch.expiryDate ? batch.expiryDate.format("YYYY-MM-DD") : null,
-          })),
-        })),
-      }),
-    onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["shoppingLists"] }),
-        queryClient.invalidateQueries({ queryKey: ["shoppingListItems", { listId }] }),
-        queryClient.invalidateQueries({ queryKey: ["fridgeItems"] }),
-        queryClient.invalidateQueries({ queryKey: ["shoppingListCompletion"] }),
-      ]);
-      message.success("Đã hoàn thành danh sách và nhập kho");
-      onClose();
-    },
-    onSettled: () => onPendingChange(false),
-  });
+  const complete = useCompleteShoppingList(listId);
 
   const errorMessage =
     complete.error && typeof complete.error === "object" && "message" in complete.error &&
     typeof complete.error.message === "string" ? complete.error.message : "Vui lòng thử lại.";
-
-  const handleFinish = (values: FormValues) => {
-    for (const [index, item] of values.items.entries()) {
-      const source = purchased.find((entry) => entry.id === item.itemId);
-      const sum = item.batches.reduce((total, batch) => total + Math.round(batch.quantity * 100), 0);
-      if (!source || sum !== Math.round(Number(source.quantity) * 100)) {
-        form.setFields([{ name: ["items", index, "batches"], errors: ["Tổng các lô phải bằng số lượng đã mua"] }]);
-        return;
-      }
-    }
-    complete.mutate(values);
-  };
 
   return (
     <Form<FormValues>
@@ -124,7 +87,33 @@ function CompletionForm({ listId, items, onClose, onPendingChange }: { listId: s
           batches: [{ quantity: Number(item.quantity), location: "FRIDGE", expiryDate: null }],
         })),
       }}
-      onFinish={handleFinish}
+      onFinish={(values) => {
+        onPendingChange(true);
+        complete.mutate(
+          {
+            confirmUnpurchased: values.confirmUnpurchased ?? false,
+            items: values.items.map((item) => ({
+              itemId: item.itemId,
+              batches: item.batches.map((batch) => ({
+                quantity: batch.quantity,
+                location: batch.location,
+                expiryDate: batch.expiryDate ? batch.expiryDate.format("YYYY-MM-DD") : null,
+              })),
+            })),
+          },
+          {
+            onSuccess: () => {
+              message.success("Đã hoàn thành danh sách và nhập kho");
+              onClose();
+            },
+            onSettled: () => onPendingChange(false),
+          },
+        );
+      }}
+      onFinishFailed={({ errorFields }) => {
+        const batchError = errorFields.find((field) => field.name[field.name.length - 1] === "batches");
+        message.error(batchError?.errors[0] || "Vui lòng kiểm tra thông tin nhập kho.");
+      }}
       className="max-h-[70vh] overflow-y-auto"
     >
       {unpurchasedCount > 0 && (
@@ -144,7 +133,29 @@ function CompletionForm({ listId, items, onClose, onPendingChange }: { listId: s
             <section key={field.key} className="mb-4 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
               <Form.Item name={[field.name, "itemId"]} hidden><input /></Form.Item>
               <div className="mb-2 font-semibold">{item.ingredient?.name || "Nguyên liệu"} — {item.quantity} {item.unit?.name}</div>
-              <Form.List name={[field.name, "batches"]}>
+              <Form.List
+                name={[field.name, "batches"]}
+                rules={[{
+                  validator: async (_, batches: Batch[] | undefined) => {
+                    if (!batches?.length) throw new Error("Vui lòng thêm ít nhất một lô.");
+                    if (batches.some((batch) =>
+                      typeof batch.quantity !== "number" || !Number.isFinite(batch.quantity) ||
+                      batch.quantity < 0.01 || batch.quantity > 99999999.99
+                    )) return;
+                    const expected = Math.round(Number(item.quantity) * 100);
+                    if (!Number.isFinite(expected) || expected <= 0) {
+                      throw new Error("Không thể xác định số lượng đã mua.");
+                    }
+                    const total = batches.reduce((sum, batch) => sum + Math.round(batch.quantity * 100), 0);
+                    if (total !== expected) {
+                      const name = item.ingredient?.name || "thực phẩm";
+                      const unit = item.unit?.name ? ` ${item.unit.name}` : "";
+                      const comparison = total > expected ? "vượt quá" : "nhỏ hơn";
+                      throw new Error(`Tổng các lô ${name} (${total / 100}${unit}) ${comparison} số lượng đã mua (${expected / 100}${unit}).`);
+                    }
+                  },
+                }]}
+              >
                 {(fields, { add, remove }, { errors }) => (
                   <>
                     {fields.map((batch, batchIndex) => (

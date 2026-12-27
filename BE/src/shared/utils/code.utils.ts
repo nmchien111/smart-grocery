@@ -7,6 +7,7 @@ import logger from "./logger";
 import { User } from "@/database/models/User";
 import { Attribute } from "@/database/models/Attribute";
 import { Ingredient } from "@/database/models/Ingredient";
+import { FridgeItem } from "@/database/models/FridgeItem";
 
 export const prefixMap = new Map<
   EntityTarget<ObjectLiteral>,
@@ -15,6 +16,7 @@ export const prefixMap = new Map<
   [User, { prefix: "U", length: 4 }],
   [Attribute, { prefix: "ATTR", length: 5 }],
   [Ingredient, { prefix: "NL", length: 5 }],
+  [FridgeItem, { prefix: "MH", length: 5 }],
 ]);
 
 export const exceptionMap = new Map<string, { prefix: string; length: number }>(

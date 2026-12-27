@@ -1,15 +1,26 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Button, Checkbox, Drawer, Empty, Pagination, Popconfirm, Skeleton, Typography } from "antd";
-import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  Alert,
+  Button,
+  Checkbox,
+  Drawer,
+  Empty,
+  Pagination,
+  Popconfirm,
+  Skeleton,
+  Typography,
+} from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
 import { Icon } from "@iconify/react";
 import { ShoppingList, ShoppingListItem } from "../shoppingList.model";
 import { formatNumber } from "@/shared/utils/number.util";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
-import { useShoppingListItems } from "../shoppingListItem.store";
+import {
+  useDeleteShoppingListItem,
+  useShoppingListItems,
+  useUpdateShoppingListItemPurchased,
+} from "../shoppingListItem.store";
 import { checkPermission } from "@/shared/utils/permission.util";
-import { deleteData, putData } from "@/shared/api/apiClient";
-import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { AddShoppingListItemModal } from "./AddShoppingListItemModal";
 import { CompleteShoppingListModal } from "./CompleteShoppingListModal";
 import { ShoppingListStatusEnum } from "@/shared/constants/enum";
@@ -30,13 +41,13 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
   const [editingItem, setEditingItem] = useState<ShoppingListItem | null>(null);
   const [completeOpen, setCompleteOpen] = useState(false);
   const size = 20;
-  const queryClient = useQueryClient();
 
   const { info, permissions } = useGlobalData();
   const canUpdateItems = checkPermission(permissions, "shoppingList", "update");
   const canReadIngredients = checkPermission(permissions, "ingredient", "read");
   const canImport = checkPermission(permissions, "fridgeItem", "create");
   const isCompleted = list?.status === ShoppingListStatusEnum.COMPLETED;
+  const canEditItem = !isCompleted && canUpdateItems && canReadIngredients;
 
   const itemsQuery = useShoppingListItems({
     listId: list?.id,
@@ -47,37 +58,14 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
     enabled: open,
   });
 
-  const updatePurchased = useMutation({
-    mutationFn: ({ itemId, isPurchased }: { itemId: string; isPurchased: boolean }) => {
-      if (!list?.id) throw new Error("Thiếu ID danh sách mua sắm");
-      return putData<ShoppingListItem>(
-        `${apiEndpoint.shoppingList.items(list.id)}/${encodeURIComponent(itemId)}`,
-        { isPurchased },
-      );
-    },
-    onSuccess: async () => {
-      if (!list?.id) return;
-      await queryClient.invalidateQueries({
-        queryKey: ["shoppingListItems", { listId: list.id }],
-      });
-    },
-  });
+  const totalItemsCount =
+    (itemsQuery.data?.pagination as { Records?: number; totalRecords?: number } | undefined)
+      ?.Records ??
+    itemsQuery.data?.pagination?.totalRecords ??
+    0;
 
-  const deleteItem = useMutation({
-    mutationFn: (itemId: string) => {
-      if (!list?.id) throw new Error("Thiếu ID danh sách mua sắm");
-      return deleteData<void>(
-        `${apiEndpoint.shoppingList.items(list.id)}/${encodeURIComponent(itemId)}`,
-      );
-    },
-    onSuccess: async () => {
-      if (!list?.id) return;
-      if (page > 1 && itemsQuery.data?.items.length === 1) setPage(page - 1);
-      await queryClient.invalidateQueries({
-        queryKey: ["shoppingListItems", { listId: list.id }],
-      });
-    },
-  });
+  const updatePurchased = useUpdateShoppingListItemPurchased(list?.id);
+  const deleteItem = useDeleteShoppingListItem(list?.id);
 
   const deleteErrorMessage =
     deleteItem.error &&
@@ -136,7 +124,12 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
           />
         )}
         {deleteItem.isError && (
-          <Alert type="error" showIcon message="Không thể xóa món" description={deleteErrorMessage} />
+          <Alert
+            type="error"
+            showIcon
+            message="Không thể xóa món"
+            description={deleteErrorMessage}
+          />
         )}
         {!list || !info?.id ? (
           <p>Đang chuẩn bị thông tin danh sách...</p>
@@ -167,23 +160,50 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
               const unitName = item.unit?.name || "";
 
               const qtyText = `${formatNumber(item.quantity, 4, ".", ",")} ${unitName}`.trim();
+              const priceText = formatNumber(item.totalPrice ?? 0, 0, ".", ",");
+              const isRowBusy = deleteItem.isPending || updatePurchased.isPending;
 
               return (
                 <div
                   key={item.id}
-                  className="flex items-center gap-3 rounded-xl bg-slate-100 p-3 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
-                >
-                  <Checkbox
-                    checked={item.isPurchased}
-                    disabled={isCompleted || !canUpdateItems || updatePurchased.isPending || deleteItem.isPending}
-                    onChange={(event) =>
-                      updatePurchased.mutate({
-                        itemId: item.id,
-                        isPurchased: event.target.checked,
-                      })
+                  role={canEditItem ? "button" : undefined}
+                  tabIndex={canEditItem ? 0 : undefined}
+                  onClick={() => {
+                    if (!canEditItem || isRowBusy) return;
+                    setEditingItem(item);
+                    setAddItemOpen(true);
+                  }}
+                  onKeyDown={(event) => {
+                    if (!canEditItem || isRowBusy) return;
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      setEditingItem(item);
+                      setAddItemOpen(true);
                     }
-                    aria-label={`Đánh dấu ${name} đã mua`}
-                  />
+                  }}
+                  className={`flex items-center gap-3 rounded-xl bg-slate-100 p-3 text-slate-900 dark:bg-slate-800 dark:text-slate-100 ${
+                    canEditItem
+                      ? "cursor-pointer transition-colors hover:bg-slate-200/80 dark:hover:bg-slate-700/80"
+                      : ""
+                  }`}
+                >
+                  <div
+                    className="shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <Checkbox
+                      checked={item.isPurchased}
+                      disabled={isCompleted || !canUpdateItems || isRowBusy}
+                      onChange={(event) =>
+                        updatePurchased.mutate({
+                          itemId: item.id,
+                          isPurchased: event.target.checked,
+                        })
+                      }
+                      aria-label={`Đánh dấu ${name} đã mua`}
+                    />
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div
                       className={
@@ -192,36 +212,43 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
                     >
                       {name}
                     </div>
-                    <div className="text-sm text-slate-500 dark:text-slate-400">{qtyText}</div>
+                    <div className="flex items-center justify-between gap-2 text-sm text-slate-500 dark:text-slate-400">
+                      <span className="truncate">{qtyText}</span>
+                      <span className="shrink-0 font-medium text-slate-700 dark:text-slate-200">
+                        {priceText}
+                      </span>
+                    </div>
                   </div>
-                  <Button
-                    type="text"
-                    icon={<EditOutlined />}
-                    aria-label={`Sửa ${name}`}
-                    disabled={isCompleted || !canUpdateItems || !canReadIngredients || deleteItem.isPending || updatePurchased.isPending}
-                    onClick={() => {
-                      setEditingItem(item);
-                      setAddItemOpen(true);
-                    }}
-                  />
-                  <Popconfirm
-                    title="Xóa món khỏi danh sách?"
-                    description={`Bạn có chắc muốn xóa ${name}?`}
-                    okText="Xóa"
-                    cancelText="Hủy"
-                    okButtonProps={{ danger: true }}
-                    onConfirm={() => deleteItem.mutate(item.id)}
-                    disabled={isCompleted || !canUpdateItems || deleteItem.isPending || updatePurchased.isPending}
+                  <div
+                    className="shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
                   >
-                    <Button
-                      type="text"
-                      danger
-                      icon={<DeleteOutlined />}
-                      aria-label={`Xóa ${name}`}
-                      loading={deleteItem.isPending && deleteItem.variables === item.id}
-                      disabled={isCompleted || !canUpdateItems || deleteItem.isPending || updatePurchased.isPending}
-                    />
-                  </Popconfirm>
+                    <Popconfirm
+                      title="Xóa món khỏi danh sách?"
+                      description={`Bạn có chắc muốn xóa ${name}?`}
+                      okText="Xóa"
+                      cancelText="Hủy"
+                      okButtonProps={{ danger: true }}
+                      onConfirm={() =>
+                        deleteItem.mutate(item.id, {
+                          onSuccess: () => {
+                            if (page > 1 && itemsQuery.data?.items.length === 1) setPage(page - 1);
+                          },
+                        })
+                      }
+                      disabled={isCompleted || !canUpdateItems || isRowBusy}
+                    >
+                      <Button
+                        type="text"
+                        danger
+                        icon={<DeleteOutlined />}
+                        aria-label={`Xóa ${name}`}
+                        loading={deleteItem.isPending && deleteItem.variables === item.id}
+                        disabled={isCompleted || !canUpdateItems || isRowBusy}
+                      />
+                    </Popconfirm>
+                  </div>
                 </div>
               );
             })}
@@ -229,12 +256,25 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
             <Pagination
               current={page}
               pageSize={size}
-              total={itemsQuery.data.pagination.totalRecords}
+              total={totalItemsCount}
               showSizeChanger={false}
               onChange={(nextPage) => setPage(nextPage)}
             />
           </>
         ) : null}
+      </div>
+
+      <div className="space-y-1.5 px-1 pt-2 border-t border-slate-200 dark:border-slate-800 text-sm">
+        <div className="flex items-center justify-between">
+          <span className="text-slate-500 dark:text-slate-400">Tổng mặt hàng</span>
+          <Typography.Text strong>{totalItemsCount}</Typography.Text>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-slate-500 dark:text-slate-400">Tổng tiền đã mua</span>
+          <Typography.Text strong className="text-base">
+            {formatNumber(list?.totalAmount ?? 0, 2, ".", ",")}
+          </Typography.Text>
+        </div>
       </div>
 
       {/* Footer action bar */}
@@ -246,7 +286,11 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
         />
       )}
       {!isCompleted && !canImport && (
-        <Alert type="warning" showIcon message="Cần quyền tạo thực phẩm trong kho để hoàn thành danh sách." />
+        <Alert
+          type="warning"
+          showIcon
+          message="Cần quyền tạo thực phẩm trong kho để hoàn thành danh sách."
+        />
       )}
       <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
         <Button
@@ -263,7 +307,12 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
         </Button>
 
         {!isCompleted && (
-          <Button type="primary" className="flex-1 rounded-xl h-10" disabled={!canUpdateItems || !canImport || !list || !info?.id} onClick={() => setCompleteOpen(true)}>
+          <Button
+            type="primary"
+            className="flex-1 rounded-xl h-10"
+            disabled={!canUpdateItems || !canImport || !list || !info?.id}
+            onClick={() => setCompleteOpen(true)}
+          >
             Hoàn thành
           </Button>
         )}

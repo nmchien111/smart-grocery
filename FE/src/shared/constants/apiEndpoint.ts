@@ -30,6 +30,11 @@ export const apiEndpoint = {
     join: "/household/join",
     inviteCode: (id: string) => `/household/${encodeURIComponent(id)}/invite-code`,
     members: (id: string) => `/household/${encodeURIComponent(id)}/members`,
+    leaveRequests: (id: string) => `/household/${encodeURIComponent(id)}/leave-requests`,
+    myLeaveRequest: (id: string) => `/household/${encodeURIComponent(id)}/leave-requests/me`,
+    leaveRequest: (id: string, requestId: string) =>
+      `/household/${encodeURIComponent(id)}/leave-requests/${encodeURIComponent(requestId)}`,
+    transferOwnership: (id: string) => `/household/${encodeURIComponent(id)}/transfer-ownership`,
   },
 
   store: {
@@ -181,6 +186,8 @@ export const apiEndpoint = {
 
   fridgeItem: {
     base: "/fridge-item",
+    consume: "/fridge-item/:id/consume",
+    consumeById: (id: string) => `/fridge-item/${encodeURIComponent(id)}/consume`,
   },
 
   recipe: {

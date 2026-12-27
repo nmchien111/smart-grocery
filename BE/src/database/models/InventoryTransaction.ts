@@ -16,10 +16,10 @@ export class InventoryTransaction extends BaseEntity {
   unitId: string | null;
 
   @Column({ type: "varchar", length: 50 })
-  ype: string;
+  referenceType: string;
 
   @Column({ type: "decimal", precision: 10, scale: 2 })
-  quantity: number;
+  quantityDelta: number;
 
   @Column({ type: "text", nullable: true, default: null })
   note: string | null;

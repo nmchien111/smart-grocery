@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Alert, App, Button, Empty, Pagination, Segmented, Skeleton, Typography } from "antd";
-import { getData, putData } from "@/shared/api/apiClient";
+import { putData } from "@/shared/api/apiClient";
 import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { StorageLocationEnum } from "@/shared/constants/enum";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import { checkPermission } from "@/shared/utils/permission.util";
 import { useHouseholdStore } from "@/modules/household";
 import { FRIDGE_STORAGE_LOCATION_META, FRIDGE_STORAGE_TABS, FridgeItem } from "./fridgeItem.model";
+import { useFridgeItemStore } from "./fridgeItem.store";
 import { FridgeItemCard } from "./components/Card";
 import { FridgeItemDetailModal } from "./components/DetailModal";
+import { ConsumeFridgeItemModal } from "./components/ConsumeFridgeItemModal";
 
 const PAGE_SIZE = 20;
 
@@ -23,41 +25,40 @@ export function FridgeItemPage() {
   );
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [selectedItemSnapshot, setSelectedItemSnapshot] = useState<FridgeItem | null>(null);
+  const [consumingItem, setConsumingItem] = useState<FridgeItem | null>(null);
 
   const { info, permissions, currentHousehold } = useGlobalData();
   const canRead = checkPermission(permissions, "fridgeItem", "read");
+  const canUpdate = checkPermission(permissions, "fridgeItem", "update");
   const { ownHousehold } = useHouseholdStore();
   const householdId = currentHousehold?.id ?? ownHousehold?.id;
+
+  const isQueryLocked = !info?.id || !householdId || !canRead;
+
+  const fridgeStore = useFridgeItemStore({
+    householdId,
+    location: activeLocation,
+    page,
+    size: PAGE_SIZE,
+    isLocked: isQueryLocked,
+  });
 
   useEffect(() => {
     setPage(1);
     setSelectedItemId(null);
     setSelectedItemSnapshot(null);
+    setConsumingItem(null);
   }, [householdId]);
 
-  const query = useQuery({
-    queryKey: ["fridgeItems", info?.id, householdId, activeLocation, page],
-    enabled: Boolean(info?.id && householdId && canRead),
-    queryFn: async () => {
-      const response = await getData<FridgeItem[]>(apiEndpoint.fridgeItem.base, {
-        householdId,
-        location: activeLocation,
-        page,
-        size: PAGE_SIZE,
-      });
-
-      if (!Array.isArray(response.data) || !response.pagination) {
-        throw new Error("Dữ liệu kho không hợp lệ");
-      }
-
-      return { items: response.data, pagination: response.pagination };
-    },
-  });
+  const items = fridgeStore.data;
+  const totalRecords = fridgeStore.pagination?.totalRecords ?? 0;
+  const hasQueryError =
+    !fridgeStore.loading && !fridgeStore.isSuccess && fridgeStore.errors.length > 0;
 
   const selectedItem = useMemo(() => {
     if (!selectedItemId) return null;
-    return query.data?.items.find((item) => item.id === selectedItemId) ?? selectedItemSnapshot;
-  }, [query.data?.items, selectedItemId, selectedItemSnapshot]);
+    return items.find((item) => item.id === selectedItemId) ?? selectedItemSnapshot;
+  }, [items, selectedItemId, selectedItemSnapshot]);
 
   const moveLocationMutation = useMutation({
     mutationFn: async (payload: { item: FridgeItem; nextLocation: StorageLocationEnum }) => {
@@ -88,13 +89,47 @@ export function FridgeItemPage() {
     setSelectedItemSnapshot(null);
   };
 
-  const handleConsume = (item: FridgeItem) => {
-    message.info(`Mở modal xuất kho FEFO cho: ${item.ingredient?.name || item.id}`);
+  const handleOpenConsume = (item: FridgeItem) => {
+    if (!canUpdate) {
+      message.warning("Bạn không có quyền cập nhật kho.");
+      return;
+    }
+    setConsumingItem(item);
+  };
+
+  const handleConfirmConsume = (item: FridgeItem, quantity: number) => {
+    fridgeStore.consume(
+      { id: item.id, quantity },
+      {
+        onSuccess: () => {
+          const remaining = Number(item.quantity) - quantity;
+          if (remaining <= 0) {
+            message.info("Đã dùng hết lô thực phẩm");
+          }
+          if (selectedItemId === item.id) {
+            setSelectedItemId(null);
+            setSelectedItemSnapshot(null);
+          }
+          setConsumingItem(null);
+        },
+        onError: (err: unknown) => {
+          message.error(err instanceof Error ? err.message : "Cập nhật lượng dùng thất bại");
+        },
+      },
+    );
   };
 
   const handleMoveLocation = (item: FridgeItem, nextLocation: StorageLocationEnum) => {
     if (!householdId || item.location === nextLocation) return;
+    if (!canUpdate) {
+      message.warning("Bạn không có quyền chuyển vị trí thực phẩm.");
+      return;
+    }
     moveLocationMutation.mutate({ item, nextLocation });
+  };
+
+  const handleRetry = () => {
+    queryClient.invalidateQueries({ queryKey: ["fridgeItems"] });
   };
 
   return (
@@ -132,56 +167,56 @@ export function FridgeItemPage() {
             className="rounded-xl p-1"
           />
 
-          {!info?.id || query.isLoading ? (
+          {!info?.id || fridgeStore.loading ? (
             <div className="space-y-2.5">
               {[1, 2, 3].map((idx) => (
                 <Skeleton key={idx} active paragraph={{ rows: 1 }} />
               ))}
             </div>
-          ) : query.isError ? (
+          ) : hasQueryError ? (
             <Alert
               type="error"
               showIcon
               className="rounded-2xl"
               message="Không thể tải kho"
-              description={query.error instanceof Error ? query.error.message : undefined}
+              description={fridgeStore.errors[0]?.message}
               action={
-                <Button size="small" onClick={() => query.refetch()}>
+                <Button size="small" onClick={handleRetry}>
                   Thử lại
                 </Button>
               }
             />
-          ) : query.data && query.data.items.length === 0 ? (
+          ) : items.length === 0 ? (
             <Empty
               image={Empty.PRESENTED_IMAGE_SIMPLE}
               description="Chưa có thực phẩm nào ở khu vực này"
             />
-          ) : query.data ? (
+          ) : (
             <>
               <div className="space-y-2.5">
-                {query.data.items.map((item) => (
+                {items.map((item) => (
                   <FridgeItemCard
                     key={item.id}
                     item={item}
                     onClick={handleOpenDetail}
-                    onConsume={handleConsume}
+                    onConsume={canUpdate ? handleOpenConsume : undefined}
                   />
                 ))}
               </div>
 
-              {query.data.pagination.totalRecords > PAGE_SIZE && (
+              {totalRecords > PAGE_SIZE && (
                 <div className="flex justify-center pt-1">
                   <Pagination
                     current={page}
                     pageSize={PAGE_SIZE}
-                    total={query.data.pagination.totalRecords}
+                    total={totalRecords}
                     showSizeChanger={false}
                     onChange={setPage}
                   />
                 </div>
               )}
             </>
-          ) : null}
+          )}
         </>
       )}
 
@@ -191,7 +226,15 @@ export function FridgeItemPage() {
         moving={moveLocationMutation.isPending}
         onClose={handleCloseDetail}
         onMoveLocation={handleMoveLocation}
-        onConsume={handleConsume}
+        onConsume={canUpdate ? handleOpenConsume : undefined}
+      />
+
+      <ConsumeFridgeItemModal
+        open={Boolean(consumingItem)}
+        item={consumingItem}
+        loading={Boolean(fridgeStore.consumeLoading)}
+        onClose={() => setConsumingItem(null)}
+        onConfirm={handleConfirmConsume}
       />
     </div>
   );

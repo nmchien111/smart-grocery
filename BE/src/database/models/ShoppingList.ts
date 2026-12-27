@@ -1,4 +1,4 @@
-import { BaseEntity } from "@/shared/base/BaseEntity";
+import { BaseEntity, BaseNumericColumnOptions } from "@/shared/base/BaseEntity";
 import { ShoppingListStatusEnum } from "@/shared/constants/enum";
 import { Entity, Column, ManyToOne, OneToMany, JoinColumn } from "typeorm";
 import { Household } from "./Household";
@@ -18,6 +18,9 @@ export class ShoppingList extends BaseEntity {
     default: ShoppingListStatusEnum.OPEN,
   })
   status: ShoppingListStatusEnum;
+
+  @Column(BaseNumericColumnOptions)
+  totalAmount: number;
 
   @Column({ type: "uuid", nullable: false })
   householdId: string;

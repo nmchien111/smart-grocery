@@ -3,7 +3,10 @@ import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
 import { Ingredient } from "./Ingredient";
 import { Attribute } from "./Attribute";
 import { ShoppingListItem } from "./ShoppingListItem";
-import { StorageLocationEnum } from "@/shared/constants/enum";
+import {
+  FridgeItemStatusEnum,
+  StorageLocationEnum,
+} from "@/shared/constants/enum";
 import { Household } from "./Household";
 
 @Entity("fridge_items")
@@ -28,6 +31,14 @@ export class FridgeItem extends BaseEntity {
 
   @Column({ type: "uuid", nullable: false })
   householdId: string;
+
+  @Column({
+    type: "enum",
+    enum: FridgeItemStatusEnum,
+    nullable: false,
+    default: FridgeItemStatusEnum.AVAILABLE,
+  })
+  status: FridgeItemStatusEnum;
 
   @Column({ type: "uuid", nullable: false })
   shoppingListItemId: string;
