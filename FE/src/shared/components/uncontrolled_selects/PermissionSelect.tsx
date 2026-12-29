@@ -99,9 +99,9 @@ const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disab
   if (!permissionOptions) return null;
 
   return (
-    <div key={module} className="flex items-center gap-3 group">
+    <div key={module} className="flex flex-wrap items-center gap-x-3 gap-y-2 group">
       {/* LEFT */}
-      <div className="flex items-center gap-2 justify-between flex-1 min-w-0">
+      <div className="flex items-center gap-2 justify-between grow-[999] basis-44 min-w-0">
         <label
           className="min-w-[140px] max-w-[220px] truncate group-hover:text-blue-500"
           title={language === "en" ? moduleMapEn[module] : moduleMap[module]}
@@ -119,13 +119,13 @@ const PermissionSelect: React.FC<PermissionSelectProps> = ({ module, form, disab
       </div>
 
       {/* RIGHT */}
-      <div className="relative select-none cursor-pointer shrink-0">
+      <div className="relative select-none cursor-pointer grow basis-52">
         <Form.Item name={module} noStyle>
           <Select
             mode="multiple"
             tagRender={() => <></>}
             options={localizedPermissionOptions}
-            className={`w-52 ${CLASSNAME.inputHeight} cursor-pointer`}
+            className={`w-full ${CLASSNAME.inputHeight} cursor-pointer`}
             suffixIcon={<ChevronDownIcon className="h-3.5" />}
             disabled={disabled}
           />

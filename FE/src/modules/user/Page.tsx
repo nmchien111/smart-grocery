@@ -1,4 +1,4 @@
-import AddButton from "@/shared/components/button/AddButton";
+import FloatingAddButton from "@/shared/components/button/FloatingAddButton";
 import { Panel } from "@/shared/components/display/Panel";
 import { SearchInput } from "@/shared/components/input";
 import { checkSelection } from "@/shared/utils/common.util";
@@ -72,12 +72,11 @@ export const UserPage: React.FC = () => {
     : undefined;
 
   return (
-    <div className="flex flex-col h-full w-full gap-3 p-3">
+    <div className={`flex flex-col h-full w-full gap-3 p-3 ${handleOpenAddModal ? "table-under-fab" : ""}`}>
       <div className="flex items-center justify-between gap-3 flex-shrink-0">
         <SearchInput value={keyword} onSearch={pageAction.handleSearch} />
-        <AddButton onOpenAdd={handleOpenAddModal} />
       </div>
-      <Panel>
+      <Panel className="flex-1 min-h-0">
         <UserTable
           dataSource={data}
           loading={loading}
@@ -96,6 +95,7 @@ export const UserPage: React.FC = () => {
           }}
         />
       </Panel>
+      <FloatingAddButton overTable onOpenAdd={handleOpenAddModal} />
 
       <AddUpdateUserModal
         open={open}

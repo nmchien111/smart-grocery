@@ -5,10 +5,10 @@ import { getMainImage } from "@/shared/utils/file.util";
 import { formatDate } from "@/shared/utils/date.util";
 import { getFullAddress } from "@/shared/utils/common.util";
 import ContentTooltip from "@/shared/components/table/ContentTooltip";
-import { useGlobalData } from "@/shared/hooks/useGlobalData";
 
 export const UserTable: React.FC<ObjectTableProps> = ({ ...rest }) => {
-  const { currentStore } = useGlobalData();
+  // Read the width directly: the table keeps its first columns, before the global isMobile is set
+  const isMobile = window.innerWidth < 768;
   const columns: any = [
     {
       title: "Mã nhân sự",
@@ -83,15 +83,13 @@ export const UserTable: React.FC<ObjectTableProps> = ({ ...rest }) => {
     },
   ];
 
-  if (!currentStore) {
-    columns.push({
-      title: "Cửa hàng",
-      dataIndex: ["store", "name"],
-      key: "storeName",
-      width: 150,
-      fixed: "right",
-    });
-  }
+  columns.push({
+    title: "Gia đình",
+    dataIndex: ["household", "name"],
+    key: "householdName",
+    width: 150,
+    fixed: isMobile ? undefined : "right",
+  });
 
   return (
     <TableColumnConfig columns={columns} itemName={"nhân sự"} tableKey={"user-table"} {...rest} />

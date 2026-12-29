@@ -210,7 +210,7 @@ export const RoleList: React.FC<RoleListProps> = ({
         </div> */}
 
         {/* Info */}
-        <div className="flex-1 overflow-hidden">
+        <div className={`flex-1 overflow-hidden ${!isDefaultRole && (onEdit || onDelete) ? "max-lg:pr-20" : ""}`}>
           <div className="flex items-center gap-1.5">
             <Text className="font-bold text-[14px] text-slate-700 dark:!text-gray-100 truncate">
               {getRoleName(item.name)}
@@ -229,7 +229,8 @@ export const RoleList: React.FC<RoleListProps> = ({
           </Text>
         </div>
 
-        <div className="opacity-0 group-hover:opacity-100 transition-opacity ml-2">
+        {/* Touch screens have no hover, so keep the actions visible below lg */}
+        <div className="ml-2 transition-opacity lg:opacity-0 lg:group-hover:opacity-100 max-lg:[&>div]:top-1/2 max-lg:[&>div]:-translate-y-1/2 max-lg:[&>div]:translate-x-0 max-lg:[&>div]:opacity-100">
           {!isDefaultRole ? (
             <ActionButtons
               onEdit={onEdit ? () => setEditData(item) : undefined}

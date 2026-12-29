@@ -15,6 +15,7 @@ import { INGREDIENT_TYPES, IngredientRouter } from "@/module/ingredient";
 import { RECIPE_TYPES, RecipeRouter } from "@/module/recipe";
 import { MEAL_PLAN_TYPES, MealPlanRouter } from "@/module/mealPlan";
 import { AI_TYPES, AiRouter } from "@/module/ai";
+import { MealPlanAiRouter } from "@/module/ai/mealPlanAi.route";
 import {
   INVENTORY_TRANSACTION_TYPES,
   InventoryTransactionRouter,
@@ -48,6 +49,9 @@ const mealPlanRouter = container.get<MealPlanRouter>(
   MEAL_PLAN_TYPES.MealPlanRouter,
 );
 const aiRouter = container.get<AiRouter>(AI_TYPES.AiRouter);
+const mealPlanAiRouter = container.get<MealPlanAiRouter>(
+  AI_TYPES.MealPlanAiRouter,
+);
 const inventoryTransactionRouter = container.get<InventoryTransactionRouter>(
   INVENTORY_TRANSACTION_TYPES.InventoryTransactionRouter,
 );
@@ -71,20 +75,9 @@ router.use("/file", fileRouter.getRouter());
 router.use("/role", permissionRouter.getRouter());
 
 router.use("/household", householdRouter.getRouter());
-router.use(
-  [
-    "/recipe",
-    "/meal-plan",
-    "/ai",
-    "/inventory-transaction",
-    "/dietary-profile",
-    "/report",
-  ],
-  (_req, _res, next) =>
-    next(new ServiceUnavailableError("Chức năng đang được hoàn thiện")),
-);
 router.use("/ingredient", ingredientRouter.getRouter());
 router.use("/recipe", recipeRouter.getRouter());
+router.use("/meal-plan", mealPlanAiRouter.getRouter());
 router.use("/meal-plan", mealPlanRouter.getRouter());
 router.use("/ai", aiRouter.getRouter());
 router.use("/inventory-transaction", inventoryTransactionRouter.getRouter());

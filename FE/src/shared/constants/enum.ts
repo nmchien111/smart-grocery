@@ -23,9 +23,9 @@ export enum SortOrderEnum {
 }
 
 export enum GenderEnum {
-  MALE = "male",
-  FEMALE = "female",
-  OTHER = "other",
+  MALE = "MALE",
+  FEMALE = "FEMALE",
+  OTHER = "OTHER",
 }
 export const genderMap: Record<GenderEnum, string> = {
   [GenderEnum.MALE]: "Nam",
@@ -276,6 +276,14 @@ export const householdLeaveRequestStatusMap: Record<HouseholdLeaveRequestStatusE
   [HouseholdLeaveRequestStatusEnum.REJECTED]: "Từ chối",
 };
 
+export enum ActivityLevelEnum {
+  SEDENTARY = "SEDENTARY",
+  LIGHT = "LIGHT",
+  MODERATE = "MODERATE",
+  ACTIVE = "ACTIVE",
+  VERY_ACTIVE = "VERY_ACTIVE",
+}
+
 export enum DietTypeEnum {
   NORMAL = "NORMAL",
   VEGETARIAN = "VEGETARIAN",
@@ -335,15 +343,29 @@ export enum FridgeItemStatusEnum {
 
 export enum InventoryTransactionTypeEnum {
   PURCHASE_IN = "purchase_in", // Nhập lô sau mua sắm
-  COOK_OUT = "cook_out", // Xuất kho FEFO khi nấu món
-  EXPIRE_WASTE = "expire_waste", // Ghi nhận lãng phí do hết hạn/hủy
+  COOK_OUT = "cook_out", // Dùng thực phẩm từ lô
+  WASTE = "waste", // Ghi nhận lãng phí
   MANUAL_ADJUST = "manual_adjust", // Điều chỉnh kiểm kê / hoàn tác
+}
+
+export enum InventoryTransactionRefTypeEnum {
+  SHOPPING_LIST = "shoppingList",
+  ADJUSTMENT = "adjustment",
+  COOK = "cook",
+  WASTE = "waste",
+}
+
+export enum InventoryWasteReasonEnum {
+  EXPIRED = "expired",
+  SPOILED = "spoiled",
+  SPILLED = "spilled",
+  OTHER = "other",
 }
 
 export const inventoryTransactionTypeMap: Record<InventoryTransactionTypeEnum, string> = {
   [InventoryTransactionTypeEnum.PURCHASE_IN]: "Nhập đồ",
-  [InventoryTransactionTypeEnum.COOK_OUT]: "Nấu ăn",
-  [InventoryTransactionTypeEnum.EXPIRE_WASTE]: "Ghi nhận lãng phí",
+  [InventoryTransactionTypeEnum.COOK_OUT]: "Dùng thực phẩm",
+  [InventoryTransactionTypeEnum.WASTE]: "Ghi nhận lãng phí",
   [InventoryTransactionTypeEnum.MANUAL_ADJUST]: "Điều chỉnh",
 };
 

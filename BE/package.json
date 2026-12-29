@@ -29,6 +29,7 @@
     "db:seed": "ts-node --files -r tsconfig-paths/register src/database/seeders/index.ts",
     "db:seed:ingredients": "ts-node --files -r tsconfig-paths/register src/database/seeders/sampleIngredients.ts",
     "db:bootstrap": "ts-node --files -r tsconfig-paths/register src/database/seeders/bootstrap.ts",
+    "db:seed:demo": "ts-node --files -r tsconfig-paths/register src/database/seeders/demo.ts",
     "typeorm": "typeorm-ts-node-commonjs -d src/config/database.ts",
     "validator:gen": "ts-node -r tsconfig-paths/register src/scripts/generate-validators-auto.ts",
     "validator:auto-gen": "ts-node -r tsconfig-paths/register src/scripts/generate-validators-auto.ts",

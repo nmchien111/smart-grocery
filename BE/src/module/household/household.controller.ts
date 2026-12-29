@@ -49,6 +49,12 @@ export class HouseholdController extends BaseController<Household> {
     sendResponse({ res, data, message: "Tạo mã mời thành công" });
   });
 
+  getInviteCode = asyncHandler(async (req: Request, res: Response) => {
+    const data = await this.service.getInviteCode(req.params.id, req);
+    res.set("Cache-Control", "no-store");
+    sendResponse({ res, data });
+  });
+
   revokeInviteCode = asyncHandler(async (req: Request, res: Response) => {
     await this.service.revokeInviteCode(req.params.id, req);
     sendResponse({ res, message: "Thu hồi mã mời thành công" });

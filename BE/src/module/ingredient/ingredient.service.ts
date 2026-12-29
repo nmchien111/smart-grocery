@@ -8,6 +8,7 @@ import { Ingredient } from "@/database/models/Ingredient";
 import { Unit } from "@/database/models/Unit";
 import { FridgeItem } from "@/database/models/FridgeItem";
 import { ShoppingListItem } from "@/database/models/ShoppingListItem";
+import { RecipeIngredient } from "@/database/models/RecipeIngredient";
 import { BaseService } from "@/shared/base/BaseService";
 import { withTransaction } from "@/shared/base/TransactionManager";
 import { AttributeTypeEnum } from "@/shared/constants/enum";
@@ -131,7 +132,7 @@ export class IngredientService extends BaseService<Ingredient> {
         throw new ValidationError("Không thể đổi đơn vị của quy đổi đã tạo; hãy xóa và thêm lại");
       }
       if (!next || !new Decimal(next.conversionRate).equals(old.conversionRate)) {
-        const [shoppingItem, fridgeItem] = old.unitId
+        const [shoppingItem, fridgeItem, recipeItem] = old.unitId
           ? await Promise.all([
               manager.findOne(ShoppingListItem, {
                 where: { ingredientId: ingredient.id, unitId: old.unitId },
@@ -143,9 +144,14 @@ export class IngredientService extends BaseService<Ingredient> {
                 select: { id: true },
                 withDeleted: true,
               }),
+              manager.findOne(RecipeIngredient, {
+                where: { ingredientId: ingredient.id, unitId: old.unitId },
+                select: { id: true },
+                withDeleted: true,
+              }),
             ])
-          : [null, null];
-        if (shoppingItem || fridgeItem || await this.isReferenced(manager, old.id, "units")) {
+          : [null, null, null];
+        if (shoppingItem || fridgeItem || recipeItem || await this.isReferenced(manager, old.id, "units")) {
           throw new ConflictError("Không thể sửa hoặc xóa quy đổi đã được sử dụng");
         }
       }

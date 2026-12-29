@@ -22,6 +22,9 @@ export class ShoppingList extends BaseEntity {
   @Column(BaseNumericColumnOptions)
   totalAmount: number;
 
+  @Column({ type: "date", nullable: true })
+  shoppingDate: string | null;
+
   @Column({ type: "uuid", nullable: false })
   householdId: string;
 

@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, jest } from "@jest/globals";
 import { DatabaseConfig } from "@/config/database";
 import { AiService } from "./ai.service";
+import { getShoppingHouseholdId } from "@/module/shoppingList/shoppingList.access";
 import { FridgeItem } from "@/database/models/FridgeItem";
 import { UserDietaryProfile } from "@/database/models/UserDietaryProfile";
 import { Recipe } from "@/database/models/Recipe";
@@ -8,7 +9,12 @@ import { Recipe } from "@/database/models/Recipe";
 jest.mock("@/config/database", () => ({
   DatabaseConfig: {
     getRepository: jest.fn(),
+    manager: { findOne: jest.fn() },
   },
+}));
+
+jest.mock("@/module/shoppingList/shoppingList.access", () => ({
+  getShoppingHouseholdId: jest.fn(),
 }));
 
 describe("AiService", () => {
@@ -16,6 +22,7 @@ describe("AiService", () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
+    jest.mocked(getShoppingHouseholdId).mockResolvedValue("household-1");
     process.env = { ...originalEnv };
     delete process.env.AI_API_KEY;
     delete process.env.OPENAI_API_KEY;
@@ -26,7 +33,7 @@ describe("AiService", () => {
   });
 
   it("falls back to DB recipes when AI_API_KEY is not configured", async () => {
-    const fridgeFind = jest.fn<() => Promise<unknown[]>>().mockResolvedValue([
+    const fridgeFind = jest.fn<(options: unknown) => Promise<unknown[]>>().mockResolvedValue([
       { ingredient: { name: "Egg" } },
       { ingredient: { name: "Tomato" } },
     ]);
@@ -59,5 +66,15 @@ describe("AiService", () => {
     expect(result.suggestions[0].name).toBe("Tomato Omelette");
     expect(result.suggestions[0].matchedIngredients).toEqual(["Egg", "Tomato"]);
     expect(result.suggestions[0].missingIngredients).toEqual(["Salt"]);
+
+    const inStock = expect.objectContaining({ householdId: "household-1", status: "AVAILABLE" });
+    expect(fridgeFind).toHaveBeenCalledWith(
+      expect.objectContaining({ where: [inStock, inStock] }),
+    );
+    expect(
+      (fridgeFind.mock.calls[0] as any)[0].where.map((w: any) => w.expiryDate.type),
+    ).toEqual(["isNull", "moreThanOrEqual"]);
+    // Chưa đồng ý chia sẻ thì không đọc hồ sơ ăn uống
+    expect(dietaryFindOne).not.toHaveBeenCalled();
   });
 });

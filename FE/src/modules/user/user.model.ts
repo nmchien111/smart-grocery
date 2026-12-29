@@ -2,10 +2,8 @@ import { Entity } from "@/shared/base/entity";
 import { GenderEnum } from "@/shared/constants/enum";
 import { ApiRequestQuery } from "@/shared/interfaces/api";
 import { Address } from "@/shared/interfaces/common";
-import { Attribute } from "../attribute";
 import { Role } from "../role";
 import { File } from "@/shared/interfaces/file";
-import { Store } from "../store";
 
 export interface UserQuery extends ApiRequestQuery {
   moreQuery?: any;
@@ -23,9 +21,6 @@ export interface User extends Entity {
   dob: Date | null;
   address: Address | null;
 
-  positionId: string | null;
-  position: Attribute | null;
-
   isActive: boolean;
 
   // TODO: Thông tin đăng nhập
@@ -36,8 +31,7 @@ export interface User extends Entity {
   roleId: string | null;
   role: Role | null;
 
-  storeId: string | null;
-  store: Store | null;
+  household?: { id: string; name: string } | null;
 }
 
 export interface UserSnapshot {

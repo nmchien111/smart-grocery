@@ -8,8 +8,13 @@ import { ConflictError, ForbiddenError } from "@/shared/types/errors";
 import { inject, injectable } from "inversify";
 import { FindOptionsSelect } from "typeorm";
 import Decimal from "decimal.js";
-import { ShoppingListStatusEnum } from "@/shared/constants/enum";
+import {
+  InventoryTransactionRefTypeEnum,
+  InventoryTransactionTypeEnum,
+  ShoppingListStatusEnum,
+} from "@/shared/constants/enum";
 import { validateIngredientUnit } from "@/module/ingredient/ingredient-unit.validation";
+import { appendInventoryTransaction } from "@/module/inventoryTransaction/inventoryTransaction.writer";
 import {
   getShoppingHouseholdId,
   getShoppingListForUser,
@@ -30,10 +35,12 @@ const listSelect: FindOptionsSelect<ShoppingList> = {
   status: true,
   householdId: true,
   totalAmount: true,
+  shoppingDate: true,
   creatorId: true,
   createdAt: true,
   updatedAt: true,
 };
+const CostDecimal = Decimal.clone({ precision: 40 });
 
 @injectable()
 export class ShoppingListService extends BaseService<ShoppingList> {
@@ -59,6 +66,7 @@ export class ShoppingListService extends BaseService<ShoppingList> {
         "list.status",
         "list.householdId",
         "list.totalAmount",
+        "list.shoppingDate",
         "list.creatorId",
         "list.createdAt",
         "list.updatedAt",
@@ -71,6 +79,14 @@ export class ShoppingListService extends BaseService<ShoppingList> {
     }
     if (query.status)
       qb.andWhere("list.status = :status", { status: query.status });
+    if (query.fromDate)
+      qb.andWhere('COALESCE(list."shoppingDate", CAST(list."createdAt" AS date)) >= :fromDate', {
+        fromDate: query.fromDate,
+      });
+    if (query.toDate)
+      qb.andWhere('COALESCE(list."shoppingDate", CAST(list."createdAt" AS date)) <= :toDate', {
+        toDate: query.toDate,
+      });
     const [data, totalRecords] = await qb
       .orderBy("list.createdAt", "DESC")
       .addOrderBy("list.id", "DESC")
@@ -107,6 +123,7 @@ export class ShoppingListService extends BaseService<ShoppingList> {
         manager.create(ShoppingList, {
           name: data.name,
           description: data.description,
+          shoppingDate: data.shoppingDate,
           householdId,
           creatorId: userId,
           note: data.note,
@@ -132,6 +149,7 @@ export class ShoppingListService extends BaseService<ShoppingList> {
       await manager.update(ShoppingList, list.id, {
         name: data.name,
         description: data.description,
+        shoppingDate: data.shoppingDate,
         status: data.status,
         note: data.note,
         updaterId: userId,
@@ -182,6 +200,16 @@ export class ShoppingListService extends BaseService<ShoppingList> {
         );
       }
       const purchased = items.filter((item) => item.isPurchased);
+      const zeroPriceIds = new Set(
+        purchased.filter((item) => new CostDecimal(item.totalPrice).isZero()).map((item) => item.id),
+      );
+      const confirmedZeroPriceIds = new Set(data.confirmedZeroPriceItemIds ?? []);
+      if (confirmedZeroPriceIds.size !== zeroPriceIds.size ||
+          [...zeroPriceIds].some((itemId) => !confirmedZeroPriceIds.has(itemId))) {
+        throw new ConflictError(
+          "Các món đã mua có giá 0 đồng cần được xác nhận; nếu danh sách đã thay đổi, hãy tải lại và kiểm tra",
+        );
+      }
       const batchesByItem = new Map(
         data.items.map((item) => [item.itemId, item.batches]),
       );
@@ -196,14 +224,20 @@ export class ShoppingListService extends BaseService<ShoppingList> {
       }
       for (const item of purchased) {
         const batches = batchesByItem.get(item.id)!;
-        const total = batches.reduce(
+        const totalQuantity = batches.reduce(
           (sum, batch) => sum.plus(batch.quantity),
-          new Decimal(0),
+          new CostDecimal(0),
         );
-        if (!total.eq(item.quantity))
+        if (totalQuantity.lt(item.quantity))
           throw new ConflictError(
-            "Tổng số lượng các lô phải bằng số lượng món",
+            "Tổng số lượng các lô không được nhỏ hơn số lượng món",
           );
+        const totalPrice = batches.reduce(
+          (sum, batch) => sum.plus(batch.price),
+          new CostDecimal(0),
+        );
+        if (!totalPrice.eq(item.totalPrice))
+          throw new ConflictError("Tổng tiền các lô phải bằng giá của món");
         const existing = await manager.findOne(FridgeItem, {
           where: { shoppingListItemId: item.id },
           select: { id: true },
@@ -214,21 +248,9 @@ export class ShoppingListService extends BaseService<ShoppingList> {
             "Món đã có dữ liệu nhập kho, không thể nhập lại",
           );
         await validateIngredientUnit(manager, item.ingredientId, item.unitId);
-        const totalPrice = new Decimal(item.totalPrice);
-        let allocated = new Decimal(0);
-        let allocatedQuantity = new Decimal(0);
-        for (const [index, batch] of batches.entries()) {
-          allocatedQuantity = allocatedQuantity.plus(batch.quantity);
-          const cumulativePrice =
-            index === batches.length - 1
-              ? totalPrice
-              : totalPrice
-                  .times(allocatedQuantity)
-                  .div(total)
-                  .toDecimalPlaces(2);
-          const price = cumulativePrice.minus(allocated);
-          allocated = allocated.plus(price);
-          await manager.save(
+        for (const batch of batches) {
+          const price = new CostDecimal(batch.price);
+          const fridgeItem = await manager.save(
             FridgeItem,
             manager.create(FridgeItem, {
               householdId: list.householdId,
@@ -237,13 +259,23 @@ export class ShoppingListService extends BaseService<ShoppingList> {
               unitId: item.unitId,
               quantity: batch.quantity,
               location: batch.location,
-              expiryDate: batch.expiryDate
-                ? new Date(`${batch.expiryDate}T00:00:00.000Z`)
-                : null,
-              price: price.toNumber(),
+              expiryDate: new Date(`${batch.expiryDate}T00:00:00.000Z`),
+              price: batch.price,
               creatorId: userId,
             }),
           );
+          await appendInventoryTransaction(manager, {
+            item: fridgeItem,
+            actorId: userId,
+            transactionType: InventoryTransactionTypeEnum.PURCHASE_IN,
+            quantityBefore: new Decimal(0),
+            quantityDelta: new Decimal(batch.quantity),
+            referenceType: InventoryTransactionRefTypeEnum.SHOPPING_LIST,
+            referenceId: list.id,
+            referenceDetailId: item.id,
+            unitCost: price.div(batch.quantity).toFixed(6),
+            valueDelta: price.toFixed(2),
+          });
         }
       }
       await manager.update(ShoppingList, list.id, {

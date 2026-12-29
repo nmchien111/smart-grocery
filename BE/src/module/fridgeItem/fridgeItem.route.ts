@@ -6,6 +6,7 @@ import {
   FridgeItemQuerySchema,
   FridgeItemParamsSchema,
   MoveFridgeItemLocationSchema,
+  WasteFridgeItemSchema,
 } from "./fridgeItem.validator";
 import { FRIDGE_ITEM_TYPES } from "./fridgeItem.types";
 import { FridgeItemController } from "./fridgeItem.controller";
@@ -62,6 +63,14 @@ export class FridgeItemRouter {
       zodValidate(FridgeItemParamsSchema, "params"),
       zodValidate(ConsumeFridgeItemSchema, "body"),
       this.fridgeItemController.consume,
+    );
+
+    this.router.post(
+      "/:id/waste",
+      permissionMiddleware("fridgeItem", "update"),
+      zodValidate(FridgeItemParamsSchema, "params"),
+      zodValidate(WasteFridgeItemSchema, "body"),
+      this.fridgeItemController.recordWaste,
     );
 
     this.router.delete(

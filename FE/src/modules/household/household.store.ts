@@ -114,6 +114,60 @@ export const useDecideHouseholdLeaveRequest = (householdId: string) => {
   });
 };
 
+const inviteQueryKey = (householdId: string, userId: string) =>
+  ["household", "invite", householdId, userId];
+
+export const useHouseholdInvite = (householdId: string, userId: string, enabled: boolean) => {
+  const queryClient = useQueryClient();
+  const queryKey = inviteQueryKey(householdId, userId);
+
+  const query = useQuery({
+    queryKey,
+    enabled: Boolean(householdId && userId && enabled),
+    queryFn: async () => {
+      const response = await getData<InviteCodeResponse | null>(
+        apiEndpoint.household.inviteCode(householdId),
+      );
+      if (response.data === undefined) throw new Error("Không thể tải mã mời");
+      return response.data;
+    },
+  });
+
+  const createInvite = useMutation({
+    mutationFn: async () => {
+      // A slower in-flight read must not overwrite the new code.
+      await queryClient.cancelQueries({ queryKey });
+      const response = await postData<InviteCodeResponse>(
+        apiEndpoint.household.inviteCode(householdId),
+        {},
+      );
+      if (!response.data?.inviteCode || !response.data.inviteExpiresAt) {
+        throw new Error("Máy chủ không trả về mã mời hợp lệ");
+      }
+      return response.data;
+    },
+    onSuccess: (invite) => queryClient.setQueryData(queryKey, invite),
+  });
+
+  const revokeInvite = useMutation({
+    mutationFn: async () => {
+      await queryClient.cancelQueries({ queryKey });
+      await deleteData<void>(apiEndpoint.household.inviteCode(householdId));
+    },
+    onSuccess: () => queryClient.setQueryData(queryKey, null),
+  });
+
+  return {
+    invite: query.data ?? null,
+    loadingInvite: query.isLoading,
+    inviteLoadError: query.error,
+    createInviteAsync: createInvite.mutateAsync,
+    creatingInvite: createInvite.isPending,
+    revokeInviteAsync: revokeInvite.mutateAsync,
+    revokingInvite: revokeInvite.isPending,
+  };
+};
+
 const useBaseHouseholdCrud = createBaseStore<Household, HouseholdQuery>({
   key: "household",
   apiUrl: baseUrl,
@@ -189,15 +243,6 @@ export const useHouseholdStore = (selectedId?: string, page = 1, syncRemoteChang
     onError,
   });
 
-  const createInvite = useMutation({
-    mutationFn: (id: string) =>
-      postData<InviteCodeResponse>(apiEndpoint.household.inviteCode(id), {}),
-  });
-
-  const revokeInvite = useMutation({
-    mutationFn: (id: string) => deleteData<void>(apiEndpoint.household.inviteCode(id)),
-  });
-
   const joinHousehold = useMutation({
     mutationFn: (inviteCode: string) =>
       postData<JoinHouseholdResponse>(apiEndpoint.household.join, { inviteCode }),
@@ -232,11 +277,6 @@ export const useHouseholdStore = (selectedId?: string, page = 1, syncRemoteChang
     updating: updateMutation.isPending,
     createHouseholdAsync: createMutation.mutateAsync,
     updateHouseholdAsync: updateMutation.mutateAsync,
-    createInviteAsync: createInvite.mutateAsync,
-    creatingInvite: createInvite.isPending,
-    resetInvite: createInvite.reset,
-    revokeInviteAsync: revokeInvite.mutateAsync,
-    revokingInvite: revokeInvite.isPending,
     joinHouseholdAsync: joinHousehold.mutateAsync,
     joiningHousehold: joinHousehold.isPending,
     resetJoin: joinHousehold.reset,

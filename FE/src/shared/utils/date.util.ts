@@ -4,6 +4,16 @@ import { FormatData } from "@/shared/interfaces/format";
 export const defaultStartDate = dayjs().startOf("month").format("YYYY-MM-DD");
 export const defaultEndDate = dayjs().endOf("month").format("YYYY-MM-DD");
 
+export function quickDateRange(
+  preset: "today" | "tomorrow" | "yesterday" | "week",
+  today = dayjs(),
+): [string, string] {
+  const date = preset === "week"
+    ? today.subtract((today.day() + 6) % 7, "day")
+    : today.add(preset === "tomorrow" ? 1 : preset === "yesterday" ? -1 : 0, "day");
+  return [date.format("YYYY-MM-DD"), date.add(preset === "week" ? 6 : 0, "day").format("YYYY-MM-DD")];
+}
+
 export type DateInput = Dayjs | string | Date | null | undefined | any;
 
 const normalize = (value: DateInput): Dayjs | null => {

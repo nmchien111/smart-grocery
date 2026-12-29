@@ -104,6 +104,7 @@ export class AuthRepository extends BaseRepository<User> {
       roleId: input.roleId,
       isActive: input.isActive,
       canLogin: input.canLogin,
+      onboardingRequired: true,
     });
     return await repo.save(entity);
   }

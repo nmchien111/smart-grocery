@@ -10,6 +10,9 @@ import {
 import { RECIPE_TYPES } from "./recipe.types";
 import { RecipeController } from "./recipe.controller";
 import { permissionMiddleware } from "@/shared/middleware/permission.middleware";
+import { RecipeAiController } from "./recipeAi.controller";
+import { GenerateRecipeDraftSchema } from "./recipeAi.validator";
+import { receiveRecipeImage, uploadRecipeImage } from "./recipeImage";
 
 @injectable()
 export class RecipeRouter {
@@ -18,12 +21,30 @@ export class RecipeRouter {
   constructor(
     @inject(RECIPE_TYPES.RecipeController)
     private recipeController: RecipeController,
+    @inject(RECIPE_TYPES.RecipeAiController)
+    private recipeAiController: RecipeAiController,
   ) {
     this.router = Router();
     this.initializeRoutes();
   }
 
   private initializeRoutes(): void {
+    this.router.post(
+      "/ai-drafts",
+      (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); },
+      permissionMiddleware("recipe", "create"),
+      permissionMiddleware("ingredient", "read"),
+      permissionMiddleware("ai", "read"),
+      zodValidate(GenerateRecipeDraftSchema, "body"),
+      this.recipeAiController.generate,
+    );
+    this.router.post(
+      "/images",
+      permissionMiddleware("recipe", "create"),
+      receiveRecipeImage,
+      uploadRecipeImage,
+    );
+
     this.router.get(
       "/",
       permissionMiddleware("recipe", "read"),

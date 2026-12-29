@@ -52,6 +52,7 @@ export const ShoppingListSelectBasic: FindOptionsSelect<ShoppingList> = {
   description: true,
   status: true,
   totalAmount: true,
+  shoppingDate: true,
   householdId: true,
 };
 

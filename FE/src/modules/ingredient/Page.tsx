@@ -1,10 +1,11 @@
-import AddButton from "@/shared/components/button/AddButton";
+import FloatingAddButton from "@/shared/components/button/FloatingAddButton";
 import { useIngredientStore } from "./ingredient.store";
-import { App } from "antd";
+import { App, Empty, Pagination, Spin } from "antd";
 import { usePageState } from "@/shared/hooks/usePageState";
 import { Ingredient } from "./ingredient.model";
 import {
   AddUpdateIngredientModal,
+  IngredientCard,
   IngredientDetailModal,
   IngredientTable,
 } from "./components";
@@ -24,7 +25,9 @@ export const IngredientPage: React.FC = () => {
   const {
     keyword,
     page,
+    setPage,
     size,
+    setSize,
 
     filter,
     reload,
@@ -85,18 +88,48 @@ export const IngredientPage: React.FC = () => {
     : undefined;
 
   return (
-    <div className="flex flex-col h-full w-full gap-3 p-3">
+    <div className={`flex flex-col h-full w-full gap-3 p-3 ${handleOpenAddModal ? "table-under-fab" : ""}`}>
       <div className="flex items-center justify-between gap-3 flex-shrink-0">
         <SearchInput value={keyword} onSearch={pageAction.handleSearch} />
-
-        <AddButton onOpenAdd={handleOpenAddModal} />
       </div>
 
-      <div className="bg-panel flex flex-col h-[calc(100%-48px)] rounded-xl border shadow-sm overflow-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto pb-32 md:hidden">
+        <Spin spinning={loading}>
+          {data.length === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} />
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {data.map((item) => (
+                <IngredientCard
+                  key={item.id}
+                  item={item}
+                  onClick={handleOpenDetail}
+                  onEdit={handleOpenUpdate}
+                  onDelete={handleDelete}
+                />
+              ))}
+            </div>
+          )}
+          {pagination && pagination.totalRecords > size && (
+            <Pagination
+              className="mt-3 justify-center"
+              current={page}
+              pageSize={size}
+              total={pagination.totalRecords}
+              showSizeChanger={false}
+              onChange={setPage}
+            />
+          )}
+        </Spin>
+      </div>
+
+      <div className="bg-panel hidden md:flex flex-col flex-1 min-h-0 rounded-xl border shadow-sm overflow-hidden">
         <IngredientTable
           dataSource={data}
           loading={loading}
           pagination={pagination}
+          setPage={setPage}
+          setSize={setSize}
           onEdit={handleOpenUpdate}
           onDelete={handleDelete}
           onRow={(record) => ({
@@ -107,6 +140,7 @@ export const IngredientPage: React.FC = () => {
           })}
         />
       </div>
+      <FloatingAddButton overTable onOpenAdd={handleOpenAddModal} />
       <AddUpdateIngredientModal
         open={open}
         errors={errors}

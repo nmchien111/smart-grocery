@@ -6,6 +6,7 @@ import { Ingredient } from "@/database/models/Ingredient";
 import { Unit } from "@/database/models/Unit";
 import { FridgeItem } from "@/database/models/FridgeItem";
 import { ShoppingListItem } from "@/database/models/ShoppingListItem";
+import { RecipeIngredient } from "@/database/models/RecipeIngredient";
 import { IngredientRepository } from "./ingredient.repository";
 import { IngredientService } from "./ingredient.service";
 
@@ -27,10 +28,9 @@ describe("IngredientService conversions", () => {
   const save = jest.fn<(entity: unknown, data: object) => Promise<object>>(async (_, data) => data);
   const update = jest.fn<(entity: unknown, id: string, value: object) => Promise<void>>(async () => undefined);
   const softDelete = jest.fn<() => Promise<void>>(async () => undefined);
+  const findOne = jest.fn<(entity: unknown) => Promise<object | null>>();
   const manager = {
-    findOne: jest.fn<(entity: unknown) => Promise<object | null>>(async (entity) =>
-      entity === FridgeItem || entity === ShoppingListItem ? null : ingredient,
-    ),
+    findOne,
     find,
     query,
     save,
@@ -42,6 +42,9 @@ describe("IngredientService conversions", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    findOne.mockImplementation(async (entity) =>
+      entity === FridgeItem || entity === ShoppingListItem || entity === RecipeIngredient ? null : ingredient,
+    );
     repository.findById.mockResolvedValue(ingredient);
     find.mockImplementation(async (entity, options) => {
       if (entity === Attribute) {
@@ -107,6 +110,15 @@ describe("IngredientService conversions", () => {
     }, manager);
     expect(query).not.toHaveBeenCalled();
     expect(softDelete).not.toHaveBeenCalled();
+  });
+
+  it("rejects changing a conversion used by a recipe", async () => {
+    findOne.mockImplementation(async (entity) =>
+      entity === RecipeIngredient ? { id: "recipe-item" } : entity === FridgeItem || entity === ShoppingListItem ? null : ingredient,
+    );
+    await expect(service.update(ingredient.id, {
+      units: [{ id: "conversion", unitId, conversionRate: "12" } as Unit],
+    }, manager)).rejects.toMatchObject({ statusCode: 409 });
   });
 
   it("leaves conversions unchanged when units are omitted", async () => {

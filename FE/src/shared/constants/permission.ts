@@ -7,6 +7,7 @@ import { RoleTypeEnum } from "./enum";
  */
 export const MODULES = [
   // ===== Reports (read-only) =====
+  "ai",
   "report",
   "fundReport",
 
@@ -50,7 +51,7 @@ export type PermissionStructure = {
 /**
  * Các module chỉ có quyền read theo từng context
  */
-export const ReadOnlyModules: Module[] = ["report", "inventoryReport"];
+export const ReadOnlyModules: Module[] = ["report", "inventoryReport", "ai"];
 
 /**
  * =========================
@@ -86,6 +87,7 @@ export const moduleMap: Record<Module, string> = {
 
   // Master data
   category: "Danh mục",
+  ai: "AI",
 };
 
 export const moduleMapEn: Record<Module, string> = {
@@ -106,6 +108,7 @@ export const moduleMapEn: Record<Module, string> = {
   modifierGroup: "Modifier Groups",
   role: "Roles & Permissions",
   category: "Categories",
+  ai: "AI",
 };
 
 /**
@@ -138,8 +141,8 @@ export const role: {
   modules: Module[];
 }[] = [
   {
-    title: "Trang chủ",
-    titleEn: "Home",
+    title: "Báo cáo",
+    titleEn: "Reports",
     modules: ["report", "inventoryReport"],
   },
   {
@@ -156,7 +159,7 @@ export const role: {
   {
     title: "Danh mục",
     titleEn: "Categories",
-    modules: ["category", "user", "ingredient", "recipe"],
+    modules: ["category", "user", "ingredient", "recipe", "ai"],
   },
 ];
 

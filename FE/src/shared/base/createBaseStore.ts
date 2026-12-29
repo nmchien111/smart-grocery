@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { formatPayload } from "@/shared/utils/common.util";
 import {
   ApiRequestQuery,
@@ -19,6 +19,7 @@ import { useGlobalData } from "../hooks/useGlobalData";
 import { checkPermission } from "../utils/permission.util";
 
 export type BaseStoreReturn<T> = {
+  query: UseQueryResult<ApiResponse<T[]>, unknown>;
   isSuccess: boolean;
   data: T[];
   pagination?: PaginationProps;
@@ -49,7 +50,7 @@ interface EntityMessage {
 }
 
 export function createBaseStore<
-  T extends Entity,
+  T extends Pick<Entity, "id">,
   TQuery extends ApiRequestQuery,
   TExtra extends Record<string, any> = {},
 >(config: {
@@ -57,6 +58,9 @@ export function createBaseStore<
   apiUrl: string;
   permissionModule?: Module;
   messages?: EntityMessage;
+  queryFn?: (params?: TQuery) => Promise<ApiResponse<T[]>>;
+  retryQuery?: (failureCount: number, error: unknown) => boolean;
+  notifyQueryErrors?: boolean;
 
   extend?: (ctx: {
     queryClient: ReturnType<typeof useQueryClient>;
@@ -81,13 +85,20 @@ export function createBaseStore<
     const [dataById, setDataById] = useState<T | null>(null);
     const { notify, errors, onError } = useErrorState();
 
-    const query = useQuery<ApiResponse<T[]>, BaseFailurePayload>({
+    const query = useQuery<ApiResponse<T[]>, unknown>({
       queryKey: [config.key, params],
       queryFn: async () => {
+        if (config.queryFn) {
+          if (!can("read") || params?.isLocked) {
+            throw new Error("Không đủ thông tin hoặc quyền tải dữ liệu");
+          }
+          return config.queryFn(params);
+        }
         let finalParams = formatPayload(params);
         return await getData<T[]>(config.apiUrl, finalParams);
       },
       enabled: can("read") && (!params || !params.isLocked),
+      ...(config.retryQuery ? { retry: config.retryQuery } : {}),
     });
 
     // ===== CREATE =====
@@ -194,7 +205,7 @@ export function createBaseStore<
 
     // Handle error for query
     useEffect(() => {
-      if (!query.error) return;
+      if (!query.error || config.notifyQueryErrors === false) return;
 
       onError(query.error);
     }, [query.error]);
@@ -247,6 +258,7 @@ export function createBaseStore<
     }
 
     return {
+      query,
       isSuccess: query.isSuccess,
       data: query.data?.data || [],
       pagination: query.data?.pagination,

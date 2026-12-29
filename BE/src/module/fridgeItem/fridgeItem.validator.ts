@@ -4,7 +4,8 @@ import {
   BaseCreateSchema,
   BaseUpdateSchema,
 } from "@/shared/base/BaseValidator";
-import { StorageLocationEnum } from "@/shared/constants/enum";
+import { InventoryWasteReasonEnum, StorageLocationEnum } from "@/shared/constants/enum";
+import Decimal from "decimal.js";
 
 export const CreateFridgeItemSchema = BaseCreateSchema.extend({
   householdId: z.uuid(),
@@ -32,13 +33,22 @@ export const MoveFridgeItemLocationSchema = z.object({
 });
 
 export const ConsumeFridgeItemSchema = z.object({
-  quantity: z.coerce.number().positive(),
+  quantity: z.coerce.number().finite().positive().max(99999999.99)
+    .refine((value) => new Decimal(value).decimalPlaces() <= 2),
+});
+
+export const WasteFridgeItemSchema = z.object({
+  quantity: z.number().finite().positive().max(99999999.99)
+    .refine((value) => new Decimal(value).decimalPlaces() <= 2),
+  reason: z.enum(InventoryWasteReasonEnum),
+  note: z.string().trim().min(1).max(500).optional(),
 });
 
 export const FridgeItemQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   size: z.coerce.number().int().min(1).max(100).default(20),
   location: z.enum(StorageLocationEnum).optional(),
+  keyword: z.string().trim().max(100).optional(),
 });
 
 export const FridgeItemParamsSchema = BaseParamsSchema;
@@ -50,4 +60,5 @@ export type MoveFridgeItemLocationDto = z.infer<
 >;
 export type FridgeItemQueryDto = z.infer<typeof FridgeItemQuerySchema>;
 export type ConsumeFridgeItemDto = z.infer<typeof ConsumeFridgeItemSchema>;
+export type WasteFridgeItemDto = z.infer<typeof WasteFridgeItemSchema>;
 export type FridgeItemParamsDto = z.infer<typeof FridgeItemParamsSchema>;

@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from "react";
-import { Button, Descriptions, Modal, Segmented, Tag, Typography } from "antd";
+import { Button, Modal, Segmented, Typography } from "antd";
 import { Icon } from "@iconify/react";
 import { StorageLocationEnum } from "@/shared/constants/enum";
 import { formatNumber } from "@/shared/utils/number.util";
 import { FRIDGE_STORAGE_LOCATION_META, FRIDGE_STORAGE_TABS, FridgeItem } from "../fridgeItem.model";
+import { getFoodIcon } from "./foodIcon";
 
 interface FridgeItemDetailModalProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface FridgeItemDetailModalProps {
   onClose: () => void;
   onMoveLocation: (item: FridgeItem, nextLocation: StorageLocationEnum) => void;
   onConsume?: (item: FridgeItem) => void;
+  onWaste?: (item: FridgeItem) => void;
 }
 
 export const FridgeItemDetailModal: React.FC<FridgeItemDetailModalProps> = ({
@@ -21,6 +23,7 @@ export const FridgeItemDetailModal: React.FC<FridgeItemDetailModalProps> = ({
   onClose,
   onMoveLocation,
   onConsume,
+  onWaste,
 }) => {
   const [targetLocation, setTargetLocation] = useState<StorageLocationEnum>(
     StorageLocationEnum.FRIDGE,
@@ -42,6 +45,23 @@ export const FridgeItemDetailModal: React.FC<FridgeItemDetailModalProps> = ({
   }`.trim();
   const priceNumber = Number(item.price) || 0;
   const isLocationChanged = targetLocation !== item.location;
+  const details = [
+    { label: "Số lượng hiện tại", value: qtyText },
+    {
+      label: "Hạn sử dụng",
+      value: item.expiryDate
+        ? new Date(item.expiryDate).toLocaleDateString("vi-VN")
+        : "Chưa xác định",
+    },
+    {
+      label: "Giá nhập",
+      value: priceNumber > 0 ? `${formatNumber(priceNumber, 0, ".", ",")} đ` : "Chưa ghi nhận",
+    },
+    {
+      label: "Nguồn gốc",
+      value: item.shoppingListItemId ? "Nhập từ danh sách đi chợ" : "Nhập thủ công",
+    },
+  ];
 
   return (
     <Modal
@@ -51,33 +71,33 @@ export const FridgeItemDetailModal: React.FC<FridgeItemDetailModalProps> = ({
       centered
       width={480}
       title={
-        <div className="flex items-center gap-2 pr-6">
-          <span className="truncate">{item.ingredient?.name || "Chi tiết thực phẩm"}</span>
-          <Tag color={currentMeta.tagColor} className="m-0 rounded-md">
-            {currentMeta.label}
-          </Tag>
+        <div className="flex items-center gap-3 pr-6">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+            <Icon icon={getFoodIcon(item.ingredient?.name || "")} width={22} />
+          </span>
+          <div className="min-w-0">
+            <div className="truncate">{item.ingredient?.name || "Chi tiết thực phẩm"}</div>
+            <div className="flex items-center gap-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+              <Icon icon={currentMeta.icon} width={14} />
+              {currentMeta.label}
+            </div>
+          </div>
         </div>
       }
     >
-      <div className="space-y-4 pt-1">
-        <Descriptions column={1} size="small" bordered className="rounded-xl overflow-hidden">
-          <Descriptions.Item label="Số lượng hiện tại">
-            <span className="font-medium">{qtyText}</span>
-          </Descriptions.Item>
-          <Descriptions.Item label="Hạn sử dụng">
-            {item.expiryDate
-              ? new Date(item.expiryDate).toLocaleDateString("vi-VN")
-              : "Chưa xác định"}
-          </Descriptions.Item>
-          <Descriptions.Item label="Giá nhập">
-            {priceNumber > 0 ? `${formatNumber(priceNumber, 0, ".", ",")} đ` : "Chưa ghi nhận"}
-          </Descriptions.Item>
-          <Descriptions.Item label="Nguồn gốc">
-            {item.shoppingListItemId ? "Nhập từ danh sách đi chợ" : "Nhập thủ công"}
-          </Descriptions.Item>
-        </Descriptions>
+      <div className="space-y-3 pt-2">
+        <dl className="m-0 grid grid-cols-2 gap-2">
+          {details.map(({ label, value }) => (
+            <div key={label} className="rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
+              <dt className="text-xs text-slate-500 dark:text-slate-400">{label}</dt>
+              <dd className="m-0 mt-0.5 font-semibold text-slate-900 dark:text-slate-100">
+                {value}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-        <div className="space-y-2 rounded-2xl bg-slate-50 dark:bg-slate-900/70 p-3 border border-slate-200 dark:border-slate-800">
+        <div className="space-y-2 rounded-2xl border border-solid border-slate-200 p-3 dark:border-slate-800">
           <Typography.Text strong className="block text-sm">
             Chuyển vị trí lưu trữ
           </Typography.Text>
@@ -88,36 +108,47 @@ export const FridgeItemDetailModal: React.FC<FridgeItemDetailModalProps> = ({
             onChange={(val) => setTargetLocation(val as StorageLocationEnum)}
             className="rounded-xl"
           />
-          <div className="flex justify-end pt-1">
+          {isLocationChanged && (
             <Button
+              block
               type="primary"
-              disabled={!isLocationChanged}
+              shape="round"
               loading={moving}
               icon={<Icon icon="solar:transfer-horizontal-linear" width={16} />}
               onClick={() => onMoveLocation(item, targetLocation)}
-              className="rounded-xl"
             >
               Chuyển sang {FRIDGE_STORAGE_LOCATION_META[targetLocation].label}
             </Button>
-          </div>
+          )}
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1">
-          {onConsume ? (
-            <Button
-              onClick={() => onConsume(item)}
-              className="rounded-xl"
-              icon={<Icon icon="solar:chef-hat-linear" width={16} />}
-            >
-              Dùng thực phẩm
-            </Button>
-          ) : (
-            <div />
-          )}
-          <Button onClick={onClose} className="rounded-xl">
-            Đóng
-          </Button>
-        </div>
+        {(onConsume || onWaste) && (
+          <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+            {onConsume && (
+              <Button
+                type="primary"
+                size="large"
+                shape="round"
+                className="sm:flex-1"
+                onClick={() => onConsume(item)}
+                icon={<Icon icon="solar:chef-hat-linear" width={16} />}
+              >
+                Dùng thực phẩm
+              </Button>
+            )}
+            {onWaste && (
+              <Button
+                danger
+                size="large"
+                shape="round"
+                className="sm:flex-1"
+                onClick={() => onWaste(item)}
+              >
+                Ghi nhận lãng phí
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </Modal>
   );

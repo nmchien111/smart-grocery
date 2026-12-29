@@ -12,11 +12,8 @@ import {
   Popconfirm,
   Select,
   Skeleton,
-  Tag,
-  Typography,
 } from "antd";
-import { Icon } from "@iconify/react";
-import { useHouseholdStore } from "@/modules/household/household.store";
+import { useHouseholdInvite, useHouseholdStore } from "@/modules/household/household.store";
 import { RoleTypeEnum } from "@/shared/constants/enum";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
 import {
@@ -24,11 +21,10 @@ import {
   Household,
   HouseholdMemberRoleEnum,
   HouseholdStatusEnum,
-  InviteCodeResponse,
 } from "./household.model";
 import { AddUpdateHouseholdModal } from "./components/AddUpdateModal";
-import { HouseholdMembers } from "./components/HouseholdMembers";
-import { HouseholdLeaveButton } from "./components/HouseholdLeaveButton";
+import { HouseholdHero } from "./components/HouseholdHero";
+import { FamilySpaceGrid } from "./components/FamilySpaceGrid";
 
 const mapErrorMessage = (err: unknown): { title: string; description: string } => {
   const error =
@@ -82,16 +78,9 @@ export const HouseholdPage: React.FC = () => {
     updating,
     createHouseholdAsync,
     updateHouseholdAsync,
-    createInviteAsync,
-    creatingInvite,
-    resetInvite,
-    revokeInviteAsync,
-    revokingInvite,
     joinHouseholdAsync,
     joiningHousehold,
     resetJoin,
-    transferOwnershipAsync,
-    transferringOwnership,
     refetch,
   } = useHouseholdStore(selectedId, page, true);
   const { message } = App.useApp();
@@ -99,7 +88,6 @@ export const HouseholdPage: React.FC = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [joinOpen, setJoinOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [inviteData, setInviteData] = useState<InviteCodeResponse | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [editingHousehold, setEditingHousehold] = useState<Household | null>(null);
@@ -109,7 +97,11 @@ export const HouseholdPage: React.FC = () => {
   } | null>(null);
   const [joinForm] = Form.useForm<{ inviteCode: string }>();
 
-  const household = isAdmin ? selectedHousehold : ownHousehold;
+  // Admin xem gia đình của mình trước, chỉ chuyển khi chọn gia đình khác
+  const household =
+    isAdmin && selectedId !== ownHousehold?.id && (selectedId || !ownHousehold)
+      ? selectedHousehold
+      : ownHousehold;
 
   const isOwner =
     !!household &&
@@ -120,6 +112,19 @@ export const HouseholdPage: React.FC = () => {
     ownHousehold.status === HouseholdStatusEnum.ACTIVE &&
     ownHousehold.isActive;
   const canEdit = (isOwner || isAdmin) && household?.status === HouseholdStatusEnum.ACTIVE;
+  const {
+    invite: inviteData,
+    loadingInvite,
+    inviteLoadError,
+    createInviteAsync,
+    creatingInvite,
+    revokeInviteAsync,
+    revokingInvite,
+  } = useHouseholdInvite(
+    ownHousehold?.id ?? "",
+    info?.id ?? "",
+    inviteOpen && canManageOwnInvite,
+  );
 
   const closeJoin = () => {
     if (joiningHousehold) return;
@@ -144,21 +149,14 @@ export const HouseholdPage: React.FC = () => {
   const closeInvite = () => {
     if (creatingInvite || revokingInvite) return;
     setInviteOpen(false);
-    setInviteData(null);
     setInviteError(null);
-    resetInvite();
   };
 
   const handleCreateInvite = async () => {
     if (!ownHousehold || !canManageOwnInvite) return;
     setInviteError(null);
     try {
-      const response = await createInviteAsync(ownHousehold.id);
-      if (!response.data?.inviteCode || !response.data.inviteExpiresAt) {
-        throw new Error("Máy chủ không trả về mã mời hợp lệ");
-      }
-      setInviteData(response.data);
-      resetInvite();
+      await createInviteAsync();
     } catch (error) {
       setInviteError(mapErrorMessage(error).description);
     }
@@ -168,9 +166,7 @@ export const HouseholdPage: React.FC = () => {
     if (!ownHousehold || !canManageOwnInvite) return;
     setInviteError(null);
     try {
-      await revokeInviteAsync(ownHousehold.id);
-      setInviteData(null);
-      resetInvite();
+      await revokeInviteAsync();
       message.success("Đã thu hồi mã mời");
     } catch (error) {
       setInviteError(mapErrorMessage(error).description);
@@ -186,6 +182,13 @@ export const HouseholdPage: React.FC = () => {
       message.error("Không thể sao chép. Vui lòng chọn và sao chép mã thủ công.");
     }
   };
+
+  const gridHousehold = household ?? ownHousehold;
+  // Gia đình của admin có thể không nằm trong trang danh sách hiện tại
+  const selectableHouseholds =
+    ownHousehold && !households.some((item) => item.id === ownHousehold.id)
+      ? [ownHousehold, ...households]
+      : households;
 
   const openCreate = () => {
     setEditingHousehold(null);
@@ -216,35 +219,14 @@ export const HouseholdPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24 lg:pb-10">
+    <div className="min-h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-6 lg:pb-10">
       <div className="mx-auto w-full max-w-3xl px-4 pt-4 sm:px-6 lg:pt-8 space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <Typography.Title level={4} className="!mb-0 dark:!text-slate-100">
-              {isAdmin ? "Quản lý gia đình" : "Gia đình của tôi"}
-            </Typography.Title>
-            <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-              Thông tin hộ gia đình đang hoạt động
-            </p>
-          </div>
-          {household && canEdit && (
-            <Button
-              type="primary"
-              icon={<Icon icon="solar:pen-linear" width={18} />}
-              onClick={openEdit}
-              className="rounded-xl h-10"
-            >
-              Chỉnh sửa
-            </Button>
-          )}
-        </div>
-
         {isAdmin && households.length > 0 && (
           <div className="space-y-2">
             <Select
               className="w-full"
               value={household?.id}
-              options={households.map((item) => ({ value: item.id, label: item.name }))}
+              options={selectableHouseholds.map((item) => ({ value: item.id, label: item.name }))}
               onChange={setSelectedId}
               aria-label="Chọn gia đình"
             />
@@ -322,96 +304,41 @@ export const HouseholdPage: React.FC = () => {
           </Card>
         )}
 
-        {!loading && !isError && isAdmin && ownHousehold && (
-          <Card title="Gia đình của tôi" className="rounded-2xl">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="font-semibold">{ownHousehold.name}</div>
-                <Tag color={canManageOwnInvite ? "blue" : "default"}>
-                  {ownHousehold.currentMemberRole === HouseholdMemberRoleEnum.OWNER
-                    ? "OWNER"
-                    : "MEMBER"}
-                </Tag>
-              </div>
-              {ownHousehold.status === HouseholdStatusEnum.ACTIVE &&
-                ownHousehold.isActive &&
-                info?.id && (
-                  <div className="flex flex-wrap items-center gap-2">
-                    {canManageOwnInvite && (
-                      <Button onClick={() => setInviteOpen(true)}>Quản lý mã mời</Button>
-                    )}
-                    <HouseholdLeaveButton household={ownHousehold} userId={info.id} />
-                  </div>
-                )}
-            </div>
-          </Card>
-        )}
-
         {/* 2. Đã có gia đình */}
         {!loading && !isError && (!isAdmin || !listLoading) && household && (
-          <>
-            <Card className="rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900 lg:p-2">
-              <div className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Tag
-                      color={household.status === HouseholdStatusEnum.ACTIVE ? "green" : "default"}
-                    >
-                      {household.status === HouseholdStatusEnum.ACTIVE
-                        ? "Đang hoạt động"
-                        : "Lưu trữ"}
-                    </Tag>
-                    {isAdmin ? (
-                      <Tag color="blue">Quản trị hệ thống</Tag>
-                    ) : (
-                      <Tag color={isOwner ? "blue" : "default"}>{isOwner ? "OWNER" : "MEMBER"}</Tag>
-                    )}
-                  </div>
-                </div>
+          <HouseholdHero
+            household={household}
+            userId={info?.id ?? ""}
+            roleLabel={
+              household.id !== ownHousehold?.id
+                ? "Quản trị hệ thống"
+                : isOwner
+                  ? "Chủ hộ"
+                  : "Thành viên"
+            }
+            onEdit={canEdit ? openEdit : undefined}
+            onInvite={
+              household.id === ownHousehold?.id && canManageOwnInvite
+                ? () => setInviteOpen(true)
+                : undefined
+            }
+            canLeave={
+              household.id === ownHousehold?.id &&
+              household.status === HouseholdStatusEnum.ACTIVE &&
+              household.isActive &&
+              !!info?.id
+            }
+          />
+        )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                  <div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">Tên gia đình</div>
-                    <div className="text-base font-semibold mt-0.5">{household.name}</div>
-                  </div>
-
-                  <div>
-                    <div className="text-xs text-slate-500 dark:text-slate-400">Mã định danh</div>
-                    <div className="text-sm font-medium mt-0.5">
-                      {household.code || "Chưa thiết lập"}
-                    </div>
-
-                    {!isAdmin &&
-                      household.status === HouseholdStatusEnum.ACTIVE &&
-                      household.isActive &&
-                      info?.id && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          {canManageOwnInvite && (
-                            <Button onClick={() => setInviteOpen(true)}>Quản lý mã mời</Button>
-                          )}
-                          <HouseholdLeaveButton household={household} userId={info.id} />
-                        </div>
-                      )}
-                  </div>
-                </div>
-              </div>
-            </Card>
-
-            {info?.id && (
-              <HouseholdMembers
-                key={`${household.id}:${info.id}`}
-                householdId={household.id}
-                userId={info.id}
-                canTransferOwnership={
-                  isOwner && household.status === HouseholdStatusEnum.ACTIVE && household.isActive
-                }
-                transferringOwnership={transferringOwnership}
-                onTransferOwnership={(memberId) =>
-                  transferOwnershipAsync({ householdId: household.id, memberId })
-                }
-              />
-            )}
-          </>
+        {/* Lối vào duy nhất trên mobile nên vẫn hiện khi chưa có gia đình */}
+        {!loading && info?.id && (
+          <FamilySpaceGrid
+            householdId={gridHousehold?.id}
+            householdName={gridHousehold?.name}
+            userId={info.id}
+            showStats={!!gridHousehold && gridHousehold.id === ownHousehold?.id}
+          />
         )}
       </div>
 
@@ -469,6 +396,15 @@ export const HouseholdPage: React.FC = () => {
           Mã có hiệu lực 24 giờ và có thể dùng nhiều lần. Mã mới sẽ thay thế mã cũ.
         </p>
         {inviteError && <Alert type="error" showIcon message={inviteError} className="mb-4" />}
+        {inviteLoadError && (
+          <Alert
+            type="error"
+            showIcon
+            message={mapErrorMessage(inviteLoadError).description}
+            className="mb-4"
+          />
+        )}
+        {loadingInvite && <Skeleton active paragraph={{ rows: 2 }} />}
         {inviteData && (
           <div className="mb-4 space-y-2">
             <label htmlFor="household-invite-code" className="font-medium">
@@ -481,8 +417,8 @@ export const HouseholdPage: React.FC = () => {
             <Button onClick={handleCopyInvite}>Sao chép</Button>
           </div>
         )}
-        {!inviteData && (
-          <p className="mb-4 text-sm">Mã chỉ hiển thị sau khi tạo. Nếu đã đóng, hãy tạo mã mới.</p>
+        {!inviteData && !loadingInvite && !inviteLoadError && (
+          <p className="mb-4 text-sm">Chưa có mã mời còn hiệu lực.</p>
         )}
         <div className="flex flex-wrap gap-2">
           <Popconfirm

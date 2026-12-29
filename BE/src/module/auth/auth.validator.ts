@@ -1,4 +1,6 @@
 import { AddressSchema, BaseUpdateSchema } from "@/shared/base/BaseValidator";
+import { GenderEnum } from "@/shared/constants/enum";
+import { BirthDateSchema, toBirthDate } from "@/shared/utils/birthDate";
 import { z } from "zod";
 
 export const PasswordSchema = z
@@ -86,13 +88,14 @@ export const VerifyOtpSchema = z.object({
 });
 
 export const UpdateAuthSchema = BaseUpdateSchema.extend({
-  name: z.string().trim().max(255).optional(),
+  name: z.string().trim().min(1).max(255).optional(),
   email: z.preprocess(
     normalizeEmailInput,
-    z.string().email("email.invalid").optional(),
+    z.string().email("email.invalid").max(255).optional(),
   ),
-  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
-  gender: z.boolean().optional(),
+  phone: z.preprocess(normalizePhoneInput, z.string().max(32).nullable().optional()),
+  gender: z.enum(GenderEnum).nullable().optional(),
+  dob: BirthDateSchema.transform(toBirthDate).nullable().optional(),
   address: z.array(AddressSchema).optional(),
 });
 

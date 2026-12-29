@@ -1,8 +1,9 @@
 import React, { useEffect } from "react";
-import { Button, Form, InputNumber, Modal, Tag, Typography } from "antd";
+import { Alert, Button, Form, InputNumber, Modal, Tag, Typography } from "antd";
 import { StorageLocationEnum } from "@/shared/constants/enum";
 import { formatNumber } from "@/shared/utils/number.util";
 import { FRIDGE_STORAGE_LOCATION_META, FridgeItem } from "../fridgeItem.model";
+import { getExpiryMeta } from "./Card";
 
 interface ConsumeFormValues {
   quantity: number;
@@ -44,6 +45,9 @@ export const ConsumeFridgeItemModal: React.FC<ConsumeFridgeItemModalProps> = ({
     ? new Date(item.expiryDate).toLocaleDateString("vi-VN")
     : "Chưa xác định";
 
+  const expiryDays = getExpiryMeta(item.expiryDate).days;
+  const isExpired = expiryDays !== null && expiryDays < 0;
+
   const handleFinish = (values: ConsumeFormValues) => {
     onConfirm(item, Number(values.quantity));
   };
@@ -71,6 +75,16 @@ export const ConsumeFridgeItemModal: React.FC<ConsumeFridgeItemModalProps> = ({
         onFinish={handleFinish}
         className="space-y-3 pt-1"
       >
+        {isExpired && (
+          <Alert
+            type="error"
+            showIcon
+            className="rounded-xl"
+            message={`Thực phẩm đã hết hạn ${-expiryDays} ngày`}
+            description="Dùng đồ quá hạn có thể gây hại cho sức khỏe. Nếu không còn dùng được, hãy đóng lại và chọn “Ghi nhận lãng phí”."
+          />
+        )}
+
         <div className="rounded-xl bg-slate-50 dark:bg-slate-900 px-3 py-2.5 text-xs text-slate-600 dark:text-slate-300 space-y-1.5 border border-slate-200/70 dark:border-slate-800">
           <div className="flex items-center justify-between">
             <span>Tồn kho lô thực phẩm này</span>
@@ -91,12 +105,16 @@ export const ConsumeFridgeItemModal: React.FC<ConsumeFridgeItemModalProps> = ({
             { required: true, message: "Nhập số lượng cần dùng" },
             {
               validator: async (_rule, value) => {
+                if (value == null) return;
                 const num = Number(value);
                 if (!Number.isFinite(num) || num <= 0) {
                   throw new Error("Số lượng phải lớn hơn 0");
                 }
                 if (num > maxQty) {
                   throw new Error("Vượt quá số lượng đang có của lô thực phẩm này");
+                }
+                if (!/^\d+(?:\.\d{1,2})?$/.test(String(num))) {
+                  throw new Error("Số lượng tối đa hai chữ số thập phân");
                 }
               },
             },
@@ -132,8 +150,8 @@ export const ConsumeFridgeItemModal: React.FC<ConsumeFridgeItemModalProps> = ({
           <Button onClick={onClose} disabled={loading}>
             Hủy
           </Button>
-          <Button type="primary" htmlType="submit" loading={loading}>
-            Xác nhận dùng
+          <Button type="primary" danger={isExpired} htmlType="submit" loading={loading}>
+            {isExpired ? "Vẫn dùng" : "Xác nhận dùng"}
           </Button>
         </div>
       </Form>

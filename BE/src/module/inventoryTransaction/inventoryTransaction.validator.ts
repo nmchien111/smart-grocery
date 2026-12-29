@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  BaseQuerySchema,
   BaseParamsSchema,
   BaseCreateSchema,
   BaseUpdateSchema,
@@ -24,7 +23,15 @@ export const UpdateInventoryTransactionSchema = BaseUpdateSchema.extend({
   isVerified: z.boolean().optional(),
 });
 
-export const InventoryTransactionQuerySchema = BaseQuerySchema;
+export const InventoryTransactionQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  size: z.coerce.number().int().min(1).max(100).default(20),
+  fromDate: z.iso.date().optional(),
+  toDate: z.iso.date().optional(),
+}).refine(
+  ({ fromDate, toDate }) => !fromDate || !toDate || fromDate < toDate,
+  { path: ["toDate"], message: "Ngày kết thúc phải sau ngày bắt đầu" },
+);
 
 export const InventoryTransactionParamsSchema = BaseParamsSchema;
 

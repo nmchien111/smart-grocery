@@ -67,6 +67,7 @@ export interface SettingData {}
 export interface UserInfo extends User {
   format: FormatData;
   permissions: PermissionStructure | null;
+  onboardingRequired?: boolean;
 
   storeId: string | null;
   store: Store | null;

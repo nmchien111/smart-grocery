@@ -49,11 +49,20 @@ const privateRoutes: {
 }[] = [
   {
     path: privateRoutesName.dashboard,
-    component: desktopPage.DashboardPage,
+    component: desktopPage.HomePage,
+    mobileComponent: mobilePage.personal,
   },
   {
     path: privateRoutesName.setting,
     component: desktopPage.SettingPage,
+  },
+  {
+    path: privateRoutesName.profile,
+    component: desktopPage.ProfilePage,
+  },
+  {
+    path: privateRoutesName.dietaryProfile,
+    component: desktopPage.DietaryProfilePage,
   },
 
   {
@@ -67,6 +76,10 @@ const privateRoutes: {
   {
     path: privateRoutesName.inventories.fridgeItem,
     component: desktopPage.FridgeItemPage,
+  },
+  {
+    path: privateRoutesName.inventories.inventoryTransaction,
+    component: desktopPage.InventoryTransactionPage,
   },
   {
     path: privateRoutesName.inventories.recipe,
@@ -103,6 +116,10 @@ const privateRoutes: {
     path: privateRoutesName.household,
     component: desktopPage.HouseholdPage,
     mobileComponent: mobilePage.household,
+  },
+  {
+    path: privateRoutesName.householdMembers,
+    component: desktopPage.HouseholdMembersPage,
   },
   {
     path: privateRoutesName.categories.permission,

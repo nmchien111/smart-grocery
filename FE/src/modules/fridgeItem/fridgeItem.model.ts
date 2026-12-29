@@ -3,9 +3,12 @@ import { ApiRequestQuery } from "@/shared/interfaces/api";
 import {
   ExpiryAlertLevelEnum,
   FridgeItemStatusEnum,
+  InventoryWasteReasonEnum,
   StorageLocationEnum,
 } from "@/shared/constants/enum";
 import { Attribute } from "../attribute";
+
+export { InventoryWasteReasonEnum } from "@/shared/constants/enum";
 
 export interface FridgeItemIngredientRef {
   id: string;
@@ -60,6 +63,18 @@ export interface ConsumeFridgeItemPayload {
   id: string;
   quantity: number;
 }
+
+export interface WasteFridgeItemPayload {
+  id: string;
+  quantity: number;
+  reason: InventoryWasteReasonEnum;
+  note?: string;
+}
+
+export const canWithdrawFridgeItem = (item: FridgeItem) =>
+  Number.isFinite(Number(item.quantity)) &&
+  Number(item.quantity) > 0 &&
+  (item.status === FridgeItemStatusEnum.AVAILABLE || item.status === FridgeItemStatusEnum.EXPIRED);
 
 export const FRIDGE_STORAGE_LOCATION_META: Record<
   StorageLocationEnum,

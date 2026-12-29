@@ -3,10 +3,14 @@ import { Request } from "express";
 import { BaseService } from "@/shared/base/BaseService";
 import { FridgeItemRepository } from "./fridgeItem.repository";
 import { FridgeItem } from "@/database/models/FridgeItem";
+import { InventoryTransaction } from "@/database/models/InventoryTransaction";
+import Decimal from "decimal.js";
 import { DeepPartial, EntityManager } from "typeorm";
 import DatabaseConfig from "@/config/database";
 import {
   FridgeItemStatusEnum,
+  InventoryTransactionRefTypeEnum,
+  InventoryTransactionTypeEnum,
   StorageLocationEnum,
 } from "@/shared/constants/enum";
 import { getShoppingHouseholdId } from "@/module/shoppingList/shoppingList.access";
@@ -17,6 +21,9 @@ import { BadRequestError, ForbiddenError } from "@/shared/types/errors";
 import { ErrorsMessages } from "@/shared/constants/errors";
 import { isSystemAdmin } from "@/shared/middleware/permission.middleware";
 import { validateIngredientUnit } from "@/module/ingredient/ingredient-unit.validation";
+import { appendInventoryTransaction } from "@/module/inventoryTransaction/inventoryTransaction.writer";
+import { getWithdrawalCost } from "@/module/inventoryTransaction/inventoryTransaction.cost";
+import { ConsumeFridgeItemSchema, WasteFridgeItemDto, WasteFridgeItemSchema } from "./fridgeItem.validator";
 
 @injectable()
 export class FridgeItemService extends BaseService<FridgeItem> {
@@ -90,8 +97,11 @@ export class FridgeItemService extends BaseService<FridgeItem> {
     userId: string,
     quantity: number,
   ): Promise<FridgeItem> {
+    const parsed = ConsumeFridgeItemSchema.safeParse({ quantity });
+    if (!parsed.success) throw new BadRequestError("Số lượng dùng không hợp lệ");
+
     return DatabaseConfig.manager.transaction(async (manager) => {
-      const householdId = await getShoppingHouseholdId(manager, userId);
+      const householdId = await getShoppingHouseholdId(manager, userId, true);
 
       const current = await manager.findOne(FridgeItem, {
         where: { id, householdId },
@@ -100,18 +110,92 @@ export class FridgeItemService extends BaseService<FridgeItem> {
       if (!current)
         throw new NotFoundError("Không tìm thấy thực phẩm trong kho");
 
-      const currentQty = Number(current.quantity);
-      if (quantity > currentQty) {
+      if (
+        current.status !== FridgeItemStatusEnum.AVAILABLE &&
+        current.status !== FridgeItemStatusEnum.EXPIRED
+      ) {
+        throw new BadRequestError("Lô thực phẩm không còn để tiêu thụ");
+      }
+
+      const before = new Decimal(current.quantity);
+      const amount = new Decimal(parsed.data.quantity);
+      if (!before.isFinite() || before.isNegative() || before.decimalPlaces() > 2) {
+        throw new BadRequestError("Số lượng tồn kho không hợp lệ");
+      }
+      if (amount.gt(before)) {
         throw new BadRequestError("Số lượng dùng vượt quá tồn kho hiện tại");
       }
 
-      const nextQty = Number((currentQty - quantity).toFixed(2));
-      current.quantity = nextQty;
-      if (nextQty <= 0) {
+      const after = before.minus(amount);
+      const cost = await getWithdrawalCost(manager, current, before, after);
+      current.quantity = after.toNumber();
+      current.updaterId = userId;
+      if (after.isZero()) {
         current.status = FridgeItemStatusEnum.CONSUMED;
       }
 
-      return manager.save(FridgeItem, current);
+      const item = await manager.save(FridgeItem, current);
+      await appendInventoryTransaction(manager, {
+        item,
+        actorId: userId,
+        transactionType: InventoryTransactionTypeEnum.COOK_OUT,
+        quantityBefore: before,
+        quantityDelta: amount.negated(),
+        referenceType: InventoryTransactionRefTypeEnum.COOK,
+        ...cost,
+      });
+      return item;
+    });
+  }
+
+  async recordWaste(
+    id: string,
+    userId: string,
+    data: WasteFridgeItemDto,
+  ): Promise<{ item: FridgeItem; transaction: InventoryTransaction }> {
+    const parsed = WasteFridgeItemSchema.safeParse(data);
+    if (!parsed.success) throw new BadRequestError("Thông tin lãng phí không hợp lệ");
+
+    return DatabaseConfig.manager.transaction(async (manager) => {
+      const householdId = await getShoppingHouseholdId(manager, userId, true);
+      const current = await manager.findOne(FridgeItem, {
+        where: { id, householdId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!current) throw new NotFoundError("Không tìm thấy thực phẩm trong kho");
+      if (
+        current.status !== FridgeItemStatusEnum.AVAILABLE &&
+        current.status !== FridgeItemStatusEnum.EXPIRED
+      ) {
+        throw new BadRequestError("Lô thực phẩm không còn để ghi nhận lãng phí");
+      }
+
+      const before = new Decimal(current.quantity);
+      const quantity = new Decimal(parsed.data.quantity);
+      if (!before.isFinite() || before.isNegative() || before.decimalPlaces() > 2) {
+        throw new BadRequestError("Số lượng tồn kho không hợp lệ");
+      }
+      if (quantity.gt(before)) {
+        throw new BadRequestError("Số lượng lãng phí vượt quá tồn kho hiện tại");
+      }
+      const after = before.minus(quantity);
+      const cost = await getWithdrawalCost(manager, current, before, after);
+      current.quantity = after.toNumber();
+      if (after.isZero()) current.status = FridgeItemStatusEnum.DISCARDED;
+      current.updaterId = userId;
+      const item = await manager.save(FridgeItem, current);
+      const transaction = await appendInventoryTransaction(manager, {
+        item,
+        actorId: userId,
+        transactionType: InventoryTransactionTypeEnum.WASTE,
+        wasteReason: parsed.data.reason,
+        quantityBefore: before,
+        quantityDelta: quantity.negated(),
+        referenceType: InventoryTransactionRefTypeEnum.WASTE,
+        note: parsed.data.note,
+        ...cost,
+      });
+      return { item, transaction };
     });
   }
 }

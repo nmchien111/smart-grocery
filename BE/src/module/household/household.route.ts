@@ -71,6 +71,12 @@ export class HouseholdRouter {
       this.householdController.createInviteCode,
     );
 
+    this.router.get(
+      "/:id/invite-code",
+      zodValidate(HouseholdParamsSchema, "params"),
+      this.householdController.getInviteCode,
+    );
+
     this.router.delete(
       "/:id/invite-code",
       zodValidate(HouseholdParamsSchema, "params"),

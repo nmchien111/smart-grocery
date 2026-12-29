@@ -53,10 +53,6 @@ const AccountInformation: React.FC<InfoProps> = ({ open, onClose }) => {
               <InfoCol bold label="Sinh nhật" value={formatDate(info?.dob)} />
             </Col>
 
-            <Col span={12}>
-              <InfoCol bold label="Vị trí công việc" value={info?.position?.name} />
-            </Col>
-
             <Col span={24}>
               <InfoCol bold label="Địa chỉ" value={getFullAddress(info?.address)} />
             </Col>

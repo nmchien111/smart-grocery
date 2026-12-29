@@ -257,6 +257,10 @@ td.code-column {
   height: calc(100% - 60px) !important;
   min-height: calc(100% - 60px) !important;
 }
+/* Lets the last rows scroll clear of the floating add button */
+.table-under-fab .ant-table-body > table {
+  margin-bottom: 4.5rem;
+}
 .double-floor.ant-table-wrapper .ant-table-thead > tr > th::before {
   display: none !important;
 }

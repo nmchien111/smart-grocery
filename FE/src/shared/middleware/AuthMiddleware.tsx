@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { publicRoutesName } from "../constants/routerName";
+import { Navigate, useNavigate } from "react-router-dom";
+import { privateRoutesName, publicRoutesName } from "../constants/routerName";
+import { useGlobalData } from "../hooks/useGlobalData";
 
 type AuthMiddlewareProps = {
   children: React.ReactNode;
@@ -9,6 +10,7 @@ type AuthMiddlewareProps = {
 const AuthMiddleware: React.FC<AuthMiddlewareProps> = ({ children }) => {
   const navigate = useNavigate();
   const { pathname } = window.location;
+  const { info } = useGlobalData();
 
   useEffect(() => {
     const loginDataOld = localStorage.getItem("loginData") || sessionStorage.getItem("loginData");
@@ -21,6 +23,10 @@ const AuthMiddleware: React.FC<AuthMiddlewareProps> = ({ children }) => {
 
     checkAccess();
   }, [pathname, navigate]);
+
+  if (info?.onboardingRequired && pathname !== privateRoutesName.onboarding) {
+    return <Navigate to={privateRoutesName.onboarding} replace />;
+  }
 
   return <>{children}</>;
 };

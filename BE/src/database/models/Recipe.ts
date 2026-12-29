@@ -5,6 +5,9 @@ import { RecipeIngredient } from "./RecipeIngredient";
 @Entity("recipes")
 export class Recipe extends BaseEntity {
   @Column({ type: "varchar", length: 200 })
+  code: string;
+
+  @Column({ type: "varchar", length: 200 })
   name: string;
 
   @Column({ type: "text", nullable: true, default: null })

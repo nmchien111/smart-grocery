@@ -509,6 +509,20 @@ describe("HouseholdService", () => {
     expect(households.update).not.toHaveBeenCalled();
   });
 
+  it("returns the current invite to the owner only while it is valid", async () => {
+    members.findOne.mockResolvedValue({ role: HouseholdMemberRoleEnum.OWNER });
+    const invite = { inviteCode: "a".repeat(32), inviteExpiresAt: new Date(Date.now() + 60_000) };
+    households.findOne.mockResolvedValue({ id: householdId, ...invite });
+    await expect(service.getInviteCode(householdId, request)).resolves.toEqual(invite);
+    households.findOne.mockResolvedValue({ id: householdId, ...invite, inviteExpiresAt: new Date(Date.now() - 1) });
+    await expect(service.getInviteCode(householdId, request)).resolves.toBeNull();
+    users.findOne.mockResolvedValue({ id: userId, roleId: "owner-role" });
+    roles.findOne.mockResolvedValue({ code: RoleCodeEnum.OWNER, type: RoleTypeEnum.USER });
+    members.findOne.mockResolvedValue({ role: HouseholdMemberRoleEnum.MEMBER });
+    await expect(service.getInviteCode(householdId, request)).rejects.toMatchObject({ statusCode: 403 });
+    expect(households.update).not.toHaveBeenCalled();
+  });
+
   it("revokes the existing code", async () => {
     members.findOne.mockResolvedValue({ role: HouseholdMemberRoleEnum.OWNER });
     households.findOne.mockResolvedValue({ id: householdId });

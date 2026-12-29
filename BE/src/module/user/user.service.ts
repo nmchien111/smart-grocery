@@ -29,6 +29,19 @@ export class UserService extends BaseService<User> {
     this.repository = repository;
   }
 
+  protected async attachMoreDataToEntities(users: User[]): Promise<void> {
+    const memberships = await this.repository.findActiveMemberships(users.map((user) => user.id));
+    const households = new Map(
+      memberships.map(({ userId, household }) => [
+        userId,
+        household ? { id: household.id, name: household.name } : null,
+      ]),
+    );
+    for (const user of users) {
+      Object.assign(user, { household: households.get(user.id) ?? null });
+    }
+  }
+
   private normalizeUserInput(data: DeepPartial<User>): void {
     if (typeof data.email === "string") {
       data.email = data.email.trim().toLowerCase() || null;

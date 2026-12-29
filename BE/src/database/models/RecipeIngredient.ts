@@ -2,7 +2,7 @@ import { BaseEntity } from "@/shared/base/BaseEntity";
 import { Column, Entity, JoinColumn, ManyToOne } from "typeorm";
 import { Ingredient } from "./Ingredient";
 import { Recipe } from "./Recipe";
-import { Unit } from "./Unit";
+import { Attribute } from "./Attribute";
 
 @Entity("recipe_ingredients")
 export class RecipeIngredient extends BaseEntity {
@@ -18,6 +18,9 @@ export class RecipeIngredient extends BaseEntity {
   @Column({ type: "decimal", precision: 10, scale: 2, default: 1 })
   quantity: number;
 
+  @Column({ type: "boolean", default: false })
+  isOptional: boolean;
+
   @Column({ type: "text", nullable: true, default: null })
   note: string | null;
 
@@ -31,7 +34,7 @@ export class RecipeIngredient extends BaseEntity {
   @JoinColumn({ name: "ingredientId" })
   ingredient?: Ingredient;
 
-  @ManyToOne(() => Unit, { onDelete: "SET NULL" })
+  @ManyToOne(() => Attribute, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "unitId" })
-  unit?: Unit | null;
+  unit?: Attribute | null;
 }

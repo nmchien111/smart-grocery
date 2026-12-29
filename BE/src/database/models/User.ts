@@ -66,6 +66,9 @@ export class User extends BaseEntity {
   @Column({ type: "boolean", default: true })
   isActive: boolean;
 
+  @Column({ type: "boolean", default: false })
+  onboardingRequired: boolean;
+
   @Column({ type: "enum", enum: GenderEnum, nullable: true, default: null })
   gender: GenderEnum | null;
 

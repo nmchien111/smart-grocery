@@ -159,6 +159,14 @@ export const householdLeaveRequestStatusMap: Record<
   [HouseholdLeaveRequestStatusEnum.REJECTED]: "Từ chối",
 };
 
+export enum ActivityLevelEnum {
+  SEDENTARY = "SEDENTARY",
+  LIGHT = "LIGHT",
+  MODERATE = "MODERATE",
+  ACTIVE = "ACTIVE",
+  VERY_ACTIVE = "VERY_ACTIVE",
+}
+
 export enum DietTypeEnum {
   NORMAL = "NORMAL",
   VEGETARIAN = "VEGETARIAN",
@@ -236,8 +244,15 @@ export const inventoryTransactionRefTypeMap: Record<
 export enum InventoryTransactionTypeEnum {
   PURCHASE_IN = "purchase_in", // Nhập lô sau mua sắm
   COOK_OUT = "cook_out", // Xuất kho FEFO khi nấu món
-  EXPIRE_WASTE = "expire_waste", // Ghi nhận lãng phí do hết hạn/hủy
+  WASTE = "waste", // Ghi nhận lãng phí
   MANUAL_ADJUST = "manual_adjust", // Điều chỉnh kiểm kê / hoàn tác
+}
+
+export enum InventoryWasteReasonEnum {
+  EXPIRED = "expired",
+  SPOILED = "spoiled",
+  SPILLED = "spilled",
+  OTHER = "other",
 }
 
 export const inventoryTransactionTypeMap: Record<
@@ -246,7 +261,7 @@ export const inventoryTransactionTypeMap: Record<
 > = {
   [InventoryTransactionTypeEnum.PURCHASE_IN]: "Nhập đồ",
   [InventoryTransactionTypeEnum.COOK_OUT]: "Nấu ăn",
-  [InventoryTransactionTypeEnum.EXPIRE_WASTE]: "Ghi nhận lãng phí",
+  [InventoryTransactionTypeEnum.WASTE]: "Ghi nhận lãng phí",
   [InventoryTransactionTypeEnum.MANUAL_ADJUST]: "Điều chỉnh",
 };
 

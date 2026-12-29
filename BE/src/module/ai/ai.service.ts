@@ -1,6 +1,10 @@
 import { injectable } from "inversify";
+import { IsNull, MoreThan, MoreThanOrEqual } from "typeorm";
 import { DatabaseConfig } from "@/config/database";
 import { FridgeItem } from "@/database/models/FridgeItem";
+import { HouseholdMember } from "@/database/models/HouseholdMember";
+import { getShoppingHouseholdId } from "@/module/shoppingList/shoppingList.access";
+import { FridgeItemStatusEnum } from "@/shared/constants/enum";
 import { Recipe } from "@/database/models/Recipe";
 import { UserDietaryProfile } from "@/database/models/UserDietaryProfile";
 import {
@@ -18,15 +22,49 @@ export class AiService {
     const fridgeRepo = DatabaseConfig.getRepository(FridgeItem);
     const dietaryRepo = DatabaseConfig.getRepository(UserDietaryProfile);
 
+    const householdId = await getShoppingHouseholdId(
+      DatabaseConfig.manager,
+      input.userId,
+    );
+
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+    const inStock = {
+      householdId,
+      status: FridgeItemStatusEnum.AVAILABLE,
+      quantity: MoreThan(0),
+    };
     const fridgeItems = await fridgeRepo.find({
+      where: [
+        { ...inStock, expiryDate: IsNull() },
+        { ...inStock, expiryDate: MoreThanOrEqual(startOfToday) },
+      ],
       relations: ["ingredient", "unit"],
     });
     const availableNames = fridgeItems
       .map((item) => item.ingredient?.name)
       .filter((name): name is string => Boolean(name));
 
-    const dietaryProfile = input.userId
-      ? await dietaryRepo.findOne({ where: { userId: input.userId } })
+    const consented = await DatabaseConfig.manager.findOne(HouseholdMember, {
+      where: {
+        userId: input.userId,
+        householdId,
+        leftAt: IsNull(),
+        geminiDietaryConsent: true,
+      },
+      select: { id: true },
+    });
+    const dietaryProfile = consented
+      ? await dietaryRepo.findOne({
+          where: { userId: input.userId },
+          select: {
+            id: true,
+            dietType: true,
+            allergies: true,
+            dislikedIngredients: true,
+            calorieTarget: true,
+          },
+        })
       : null;
 
     const apiKey = process.env.AI_API_KEY || process.env.OPENAI_API_KEY;
@@ -65,7 +103,7 @@ export class AiService {
     const prompt = [
       `Available fridge ingredients: ${availableIngredients.join(", ")}.`,
       dietaryProfile
-        ? `User dietary profile: ${JSON.stringify(dietaryProfile)}.`
+        ? `User dietary profile: ${JSON.stringify({ ...dietaryProfile, id: undefined })}.`
         : "",
       mealType ? `Meal type: ${mealType}.` : "",
       `Suggest up to ${maxResults} dishes. Return ONLY a JSON array of objects with keys: name, description, instructions, matchedIngredients (string[]), missingIngredients (string[]).`,

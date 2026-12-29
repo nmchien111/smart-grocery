@@ -1,16 +1,18 @@
 import React, { useEffect } from "react";
-import { App, Form, Input, Modal, Select } from "antd";
+import { App, DatePicker, Form, Input, Modal, Select } from "antd";
 import type { FormProps } from "antd";
+import dayjs, { type Dayjs } from "dayjs";
 import { AddUpdateModalProps } from "@/shared/interfaces/common";
 import { ShoppingListStatusEnum } from "@/shared/constants/enum";
 import { setFormErrors } from "@/shared/utils/form.util";
 import Label from "@/shared/components/display/Label";
 import SubmitButton from "@/shared/components/button/SubmitButton";
 import { CLASSNAME } from "@/shared/constants/ui";
-import { ShoppingList } from "../shoppingList.model";
+import { CreateShoppingListPayload, ShoppingList } from "../shoppingList.model";
 
-interface AddUpdateShoppingListModalProps extends AddUpdateModalProps<ShoppingList> {
+interface AddUpdateShoppingListModalProps extends Omit<AddUpdateModalProps<ShoppingList>, "onAdd"> {
   householdId?: string;
+  onAdd?: (data: CreateShoppingListPayload) => void;
 }
 
 const STATUS_OPTIONS = [
@@ -22,6 +24,7 @@ type ShoppingListFormValues = {
   name: string;
   description?: string;
   status?: ShoppingListStatusEnum;
+  shoppingDate: Dayjs;
 };
 
 export const AddUpdateShoppingListModal: React.FC<AddUpdateShoppingListModalProps> = ({
@@ -54,6 +57,7 @@ export const AddUpdateShoppingListModal: React.FC<AddUpdateShoppingListModalProp
         name: editData.name,
         description: editData.description ?? "",
         status: editData.status ?? ShoppingListStatusEnum.OPEN,
+        shoppingDate: dayjs(editData.shoppingDate ?? editData.createdAt),
       });
       return;
     }
@@ -61,6 +65,7 @@ export const AddUpdateShoppingListModal: React.FC<AddUpdateShoppingListModalProp
     form.setFieldsValue({
       name: "",
       description: "",
+      shoppingDate: dayjs(),
     });
   };
 
@@ -70,11 +75,12 @@ export const AddUpdateShoppingListModal: React.FC<AddUpdateShoppingListModalProp
 
     if (editData) {
       onEdit?.({
-        ...editData,
+        id: editData.id,
         name: normalizedName,
         description: normalizedDescription,
         status: values.status ?? editData.status,
-      } as ShoppingList);
+        shoppingDate: values.shoppingDate.format("YYYY-MM-DD"),
+      });
       return;
     }
 
@@ -87,7 +93,8 @@ export const AddUpdateShoppingListModal: React.FC<AddUpdateShoppingListModalProp
       householdId,
       name: normalizedName,
       description: normalizedDescription,
-    } as ShoppingList);
+      shoppingDate: values.shoppingDate.format("YYYY-MM-DD"),
+    });
   };
 
   const handleCancel = () => {
@@ -125,6 +132,14 @@ export const AddUpdateShoppingListModal: React.FC<AddUpdateShoppingListModalProp
             placeholder="Ví dụ: Đi chợ cuối tuần, Mua đồ nấu lẩu..."
             className={CLASSNAME.inputHeight}
           />
+        </Form.Item>
+
+        <Form.Item
+          name="shoppingDate"
+          label={<Label title="Ngày đi mua" required />}
+          rules={[{ required: true, message: "Vui lòng chọn ngày đi mua" }]}
+        >
+          <DatePicker format="DD/MM/YYYY" className={`w-full ${CLASSNAME.inputHeight}`} />
         </Form.Item>
 
         {isEdit && (

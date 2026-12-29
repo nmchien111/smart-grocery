@@ -248,6 +248,25 @@ export class HouseholdService extends BaseService<Household> {
     }
   }
 
+  async getInviteCode(
+    householdId: string,
+    req: Request,
+  ): Promise<{ inviteCode: string; inviteExpiresAt: Date } | null> {
+    const userId = this.getUserId(req);
+    return withTransaction(async (manager) => {
+      const { inviteCode, inviteExpiresAt } = await this.lockOwnerHousehold(
+        manager,
+        householdId,
+        userId,
+        req,
+      );
+      if (!inviteCode || !inviteExpiresAt || inviteExpiresAt.getTime() <= Date.now()) {
+        return null;
+      }
+      return { inviteCode, inviteExpiresAt };
+    });
+  }
+
   async revokeInviteCode(householdId: string, req: Request): Promise<void> {
     const userId = this.getUserId(req);
     await withTransaction(async (manager) => {

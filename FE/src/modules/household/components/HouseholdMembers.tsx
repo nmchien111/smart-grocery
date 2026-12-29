@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Alert, App, Button, Card } from "antd";
+import { Alert, App, Button, Empty, Popconfirm, Skeleton, Tag } from "antd";
+import { Icon } from "@iconify/react";
 import {
   HouseholdLeaveDecision,
   HouseholdLeaveRequestStatusEnum,
@@ -12,11 +13,11 @@ import {
   usePendingHouseholdLeaveRequests,
 } from "../household.store";
 import { HouseholdMemberDetailModal } from "./DetailModal";
-import { HouseholdMemberTable } from "./HouseholdMemberTable";
 
 interface HouseholdMembersProps {
   householdId: string;
   userId: string;
+  isOwnHousehold: boolean;
   canTransferOwnership: boolean;
   transferringOwnership: boolean;
   onTransferOwnership: (memberId: string) => Promise<unknown>;
@@ -25,6 +26,7 @@ interface HouseholdMembersProps {
 export const HouseholdMembers: React.FC<HouseholdMembersProps> = ({
   householdId,
   userId,
+  isOwnHousehold,
   canTransferOwnership,
   transferringOwnership,
   onTransferOwnership,
@@ -38,11 +40,13 @@ export const HouseholdMembers: React.FC<HouseholdMembersProps> = ({
 
   const requests = canTransferOwnership && !pendingRequests.isError ? pendingRequests.data : undefined;
   const selectedRequest = requests?.find((request) => request.memberId === selectedMember?.id);
+  const requestsUnavailable =
+    canTransferOwnership && (pendingRequests.isLoading || pendingRequests.isError);
 
-  const handleTransferOwnership = async () => {
-    if (!selectedMember || !canTransferOwnership || selectedMember.role !== HouseholdMemberRoleEnum.MEMBER) return;
+  const handleTransferOwnership = async (member: HouseholdMember | null = selectedMember) => {
+    if (!member || !canTransferOwnership || member.role !== HouseholdMemberRoleEnum.MEMBER) return;
     try {
-      await onTransferOwnership(selectedMember.id);
+      await onTransferOwnership(member.id);
       setSelectedMember(null);
       message.success("Đã chuyển quyền chủ hộ");
     } catch (error) {
@@ -79,15 +83,11 @@ export const HouseholdMembers: React.FC<HouseholdMembersProps> = ({
 
   return (
     <>
-      <Card
-        title="Thành viên gia đình"
-        className="rounded-2xl border-slate-200 dark:border-slate-800 dark:bg-slate-900"
-      >
+      <div className="space-y-2.5">
         {canTransferOwnership && pendingRequests.isError && (
           <Alert
             type="error"
             showIcon
-            className="mb-3"
             message="Không thể tải yêu cầu rời gia đình"
             action={<Button size="small" onClick={() => void pendingRequests.refetch()}>Thử lại</Button>}
           />
@@ -103,16 +103,76 @@ export const HouseholdMembers: React.FC<HouseholdMembersProps> = ({
               </Button>
             }
           />
+        ) : isLoading ? (
+          <Skeleton active paragraph={{ rows: 3 }} />
+        ) : !data?.length ? (
+          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa có thành viên" />
         ) : (
-          <HouseholdMemberTable
-            members={data}
-            loading={isLoading}
-            pendingRequests={requests}
-            onSelectMember={setSelectedMember}
-          />
+          <>
+            <div className="text-sm font-semibold">{data.length} thành viên</div>
+            {data.map((member) => {
+              const isOwner = member.role === HouseholdMemberRoleEnum.OWNER;
+              const isPending = requests?.some((request) => request.memberId === member.id);
+              return (
+                <div
+                  key={member.id}
+                  className="flex items-center gap-1 rounded-2xl border border-solid border-slate-200 bg-white pr-2 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMember(member)}
+                    aria-label={`Xem chi tiết ${member.name}`}
+                    className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border-0 bg-transparent p-3 text-left cursor-pointer"
+                  >
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <Icon icon={isOwner ? "solar:star-linear" : "solar:user-linear"} width={20} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {member.name}
+                      </span>
+                      <span
+                        className={`block text-xs ${
+                          isOwner ? "font-medium text-emerald-700 dark:text-emerald-300" : "text-slate-500"
+                        }`}
+                      >
+                        {isOwner ? "Chủ hộ" : "Thành viên"}
+                      </span>
+                    </span>
+                    {isPending && (
+                      <Tag color="orange" className="m-0">
+                        Chờ duyệt rời
+                      </Tag>
+                    )}
+                  </button>
+                  {canTransferOwnership && !isOwner && !isPending && (
+                    <Popconfirm
+                      title={`Chuyển quyền chủ hộ cho ${member.name}?`}
+                      description="Thành viên này sẽ trở thành chủ hộ ngay lập tức."
+                      okText="Chuyển quyền"
+                      cancelText="Hủy"
+                      onConfirm={() => handleTransferOwnership(member)}
+                      disabled={transferringOwnership || decidingRequest || requestsUnavailable}
+                    >
+                      <Button
+                        type="text"
+                        shape="circle"
+                        icon={<Icon icon="solar:transfer-horizontal-linear" width={20} />}
+                        aria-label={`Chuyển quyền chủ hộ cho ${member.name}`}
+                        title="Chuyển quyền chủ hộ"
+                        disabled={transferringOwnership || decidingRequest || requestsUnavailable}
+                      />
+                    </Popconfirm>
+                  )}
+                </div>
+              );
+            })}
+          </>
         )}
-      </Card>
+      </div>
       <HouseholdMemberDetailModal
+        viewerId={userId}
+        canViewDietaryProfile={isOwnHousehold}
         member={selectedMember}
         open={!!selectedMember && !isError}
         onClose={() => {
@@ -120,9 +180,9 @@ export const HouseholdMembers: React.FC<HouseholdMembersProps> = ({
         }}
         canTransferOwnership={canTransferOwnership}
         transferringOwnership={transferringOwnership}
-        onTransferOwnership={handleTransferOwnership}
+        onTransferOwnership={() => handleTransferOwnership()}
         pendingRequest={selectedRequest}
-        requestsUnavailable={canTransferOwnership && (pendingRequests.isLoading || pendingRequests.isError)}
+        requestsUnavailable={requestsUnavailable}
         decidingRequest={decidingRequest}
         onDecideRequest={handleDecideRequest}
       />

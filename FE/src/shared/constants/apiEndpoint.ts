@@ -188,19 +188,46 @@ export const apiEndpoint = {
     base: "/fridge-item",
     consume: "/fridge-item/:id/consume",
     consumeById: (id: string) => `/fridge-item/${encodeURIComponent(id)}/consume`,
+    wasteById: (id: string) => `/fridge-item/${encodeURIComponent(id)}/waste`,
+  },
+
+  inventoryTransaction: {
+    base: "/inventory-transaction",
   },
 
   recipe: {
     base: "/recipe",
+    aiDrafts: "/recipe/ai-drafts",
+    images: "/recipe/images",
+  },
+
+  dietaryProfile: {
+    base: "/dietary-profile",
+    mine: "/dietary-profile/me",
+    onboarding: "/dietary-profile/me/onboarding",
+    members: "/dietary-profile/members",
+    aiConsent: "/dietary-profile/me/ai-consent",
+    consentedMembers: "/dietary-profile/consented-members", // nếu BE có endpoint liệt kê thành viên đã opt-in
+    geminiConsent: "/dietary-profile/me/gemini-consent",
+    geminiConsentedMembers: "/dietary-profile/gemini-consented-members",
   },
 
   mealPlan: {
     base: "/meal-plan",
+    week: "/meal-plan/week",
+    items: "/meal-plan/items",
+    itemById: (itemId: string) => `/meal-plan/items/${encodeURIComponent(itemId)}`,
+    requirements: "/meal-plan/requirements",
+    requirementsShoppingList: "/meal-plan/requirements/shopping-list",
+    aiSuggest: "/meal-plan/ai-suggest",
+    aiConfirm: "/meal-plan/ai-confirm",
   },
 
   report: {
     base: "/report",
-    summary: "/report/summary",
+    overview: "/report/overview",
+    inventory: "/report/inventory",
+    spending: "/report/spending",
   },
 
   ai: {

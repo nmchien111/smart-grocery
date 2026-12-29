@@ -1,8 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiEndpoint } from "@/shared/constants/apiEndpoint";
 import { getData, postData, putData } from "@/shared/api/apiClient";
 import { useErrorState } from "./useErrorState";
-import { handleErrorMessage } from "../utils/handleMessageError";
 import { ApiResponse, BaseFailurePayload } from "../interfaces/api";
 import {
   ChangePasswordRequest,
@@ -12,13 +11,13 @@ import {
   UserInfo,
   VerifyOtpRequest,
   RegisterRequest,
-  LogoutRequest,
 } from "../interfaces/auth";
 import { useGlobalData } from "./useGlobalData";
 
 export const useAuth = () => {
   const { handleSetInfo } = useGlobalData();
   const { notify, errors, onError } = useErrorState();
+  const queryClient = useQueryClient();
 
   // ===== REGISTER =====
   const registerMutation = useMutation<ApiResponse, BaseFailurePayload, RegisterRequest>({
@@ -77,21 +76,26 @@ export const useAuth = () => {
   };
 
   // ===== LOGOUT =====
-  const logoutMutation = useMutation({
-    mutationFn: (data?: any) => postData(apiEndpoint.auth.logout, data),
+  const logoutMutation = useMutation<ApiResponse, BaseFailurePayload, unknown>({
+    mutationFn: async (data) => {
+      const response = await postData(apiEndpoint.auth.logout, data);
+      if (!response.success) {
+        throw { message: response.message || "Không thể đăng xuất", errors: response.detailError || [] };
+      }
+      return response;
+    },
   });
-  const logout = (data?: any, opts?: { onSuccess?: () => void }) => {
-    notify("success", "Đăng xuất thành công");
-    handleSetInfo(null);
-    opts?.onSuccess?.();
-    localStorage.removeItem("loginData");
-    sessionStorage.removeItem("loginData");
-
+  const logout = (data?: unknown, opts?: { onSuccess?: () => void }) => {
     logoutMutation.mutate(data, {
-      onError: (err: any) => {
-        const errorData = handleErrorMessage(err);
-        console.error({ errorData });
+      onSuccess: () => {
+        localStorage.removeItem("loginData");
+        sessionStorage.removeItem("loginData");
+        handleSetInfo(null);
+        queryClient.clear();
+        notify("success", "Đăng xuất thành công");
+        opts?.onSuccess?.();
       },
+      onError,
     });
   };
 

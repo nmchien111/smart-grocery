@@ -36,6 +36,12 @@ export class HouseholdMember extends BaseEntity {
   @Column({ type: "timestamptz", nullable: true, default: null })
   leftAt: Date | null;
 
+  @Column({ type: "boolean", default: false })
+  aiDietaryConsent: boolean;
+
+  @Column({ type: "boolean", default: false })
+  geminiDietaryConsent: boolean;
+
   @ManyToOne(() => Household, (household) => household.members, {
     onDelete: "CASCADE",
   })

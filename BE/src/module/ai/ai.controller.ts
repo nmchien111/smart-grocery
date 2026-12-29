@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { inject, injectable } from "inversify";
+import { getShoppingUserId } from "@/module/shoppingList/shoppingList.access";
 import { AiService } from "./ai.service";
 import { AI_TYPES } from "./ai.types";
 
@@ -13,7 +14,7 @@ export class AiController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const userId = (req as any).user?.id;
+      const userId = getShoppingUserId(req);
       const { maxResults, mealType } = req.body || {};
       const result = await this.aiService.suggestRecipes({
         userId,

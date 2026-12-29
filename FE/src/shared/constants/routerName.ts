@@ -20,6 +20,7 @@ export const publicRoutesName = {
 export const privateRoutesName = {
   // TODO: New
   dashboard: "/",
+  onboarding: "/onboarding",
 
   // TODO: Product
   products: {
@@ -32,6 +33,7 @@ export const privateRoutesName = {
   inventories: {
     ingredient: "/inventories/ingredients",
     fridgeItem: "/inventories/fridge-items",
+    inventoryTransaction: "/inventories/inventory-transactions",
     shoppingList: "/inventories/shopping-lists",
     recipe: "/inventories/recipes",
     mealPlan: "/inventories/meal-plans",
@@ -58,11 +60,13 @@ export const privateRoutesName = {
 
   // TODO: Profile
   profile: "/profile",
+  dietaryProfile: "/profile/dietary",
 
   // TODO: Setting
   setting: "/setting",
 
   household: "/household",
+  householdMembers: "/household/members",
 };
 
 export interface RouteTitleMap {
@@ -89,20 +93,34 @@ export const routeTitleMap: RouteTitleMap = {
 
   profile: {
     path: privateRoutesName.profile,
-    title: "Thông tin cá nhân",
-    subtitle: "Thông tin tài khoản của bạn",
+    title: "Hồ sơ",
+    subtitle: "Hồ sơ của bạn",
+    titleEn: "Profile",
+    subtitleEn: "Your profile",
+  },
+
+  dietaryProfile: {
+    path: privateRoutesName.dietaryProfile,
+    title: "Hồ sơ ăn uống",
+    subtitle: "Chế độ ăn và sở thích ăn uống",
+    titleEn: "Dietary profile",
+    subtitleEn: "Diet and food preferences",
   },
 
   setting: {
     path: privateRoutesName.setting,
     title: "Cài đặt",
     subtitle: "Tùy chỉnh cài đặt hiển thị của bạn",
+    titleEn: "Settings",
+    subtitleEn: "Customize your display settings",
   },
 
   overview: {
     path: privateRoutesName.dashboard,
-    title: "Tổng quan",
-    subtitle: "Tổng quan về hoạt động kinh doanh của bạn",
+    title: "Báo cáo",
+    subtitle: "Tổng quan về hoạt động của bạn",
+    titleEn: "Reports",
+    subtitleEn: "Overview of your activity",
   },
 
   item: {
@@ -125,6 +143,50 @@ export const routeTitleMap: RouteTitleMap = {
     path: privateRoutesName.inventories.ingredient,
     title: "Nguyên liệu",
     subtitle: "Quản lý thông tin nguyên liệu",
+    titleEn: "Ingredients",
+    subtitleEn: "Manage ingredients",
+  },
+  fridgeItem: {
+    path: privateRoutesName.inventories.fridgeItem,
+    title: "Tủ lạnh",
+    subtitle: "Quản lý thực phẩm trong tủ lạnh",
+    titleEn: "Fridge",
+    subtitleEn: "Manage food in your fridge",
+  },
+  shoppingList: {
+    path: privateRoutesName.inventories.shoppingList,
+    title: "Danh sách mua sắm",
+    subtitle: "Quản lý danh sách mua sắm",
+    titleEn: "Shopping lists",
+    subtitleEn: "Manage shopping lists",
+  },
+  recipe: {
+    path: privateRoutesName.inventories.recipe,
+    title: "Công thức nấu ăn",
+    subtitle: "Xem công thức nấu ăn",
+    titleEn: "Recipes",
+    subtitleEn: "View recipes",
+  },
+  mealPlan: {
+    path: privateRoutesName.inventories.mealPlan,
+    title: "Thực đơn",
+    subtitle: "Lập kế hoạch bữa ăn",
+    titleEn: "Meal Plans",
+    subtitleEn: "Plan your meals",
+  },
+  inventoryTransaction: {
+    path: privateRoutesName.inventories.inventoryTransaction,
+    title: "Lịch sử tiêu thụ",
+    subtitle: "Xem lịch sử nhập, sử dụng và lãng phí thực phẩm",
+    titleEn: "Food history",
+    subtitleEn: "View food purchases, consumption, and waste",
+  },
+  report: {
+    path: privateRoutesName.inventories.report,
+    title: "Báo cáo gia đình",
+    subtitle: "Tổng quan thực phẩm và kế hoạch bữa ăn",
+    titleEn: "Family report",
+    subtitleEn: "Food and meal planning overview",
   },
   purchase: {
     path: privateRoutesName.inventories.purchase,
@@ -141,12 +203,6 @@ export const routeTitleMap: RouteTitleMap = {
     title: "Chuyển kho",
     subtitle: "Quản lý phiếu chuyển kho nguyên liệu giữa các cửa hàng",
   },
-  report: {
-    path: privateRoutesName.inventories.report,
-    title: "Báo cáo tồn kho",
-    subtitle: "Xem báo cáo tồn kho nguyên liệu theo thời gian",
-  },
-
   store: {
     path: privateRoutesName.categories.store,
     title: "Cửa hàng",
@@ -171,8 +227,10 @@ export const routeTitleMap: RouteTitleMap = {
 
   user: {
     path: privateRoutesName.categories.user,
-    title: "Nhân sự",
-    subtitle: "Quản lý thông tin nhân sự",
+    title: "Người dùng",
+    subtitle: "Quản lý tài khoản người dùng",
+    titleEn: "Users",
+    subtitleEn: "Manage user accounts",
   },
   permission: {
     path: privateRoutesName.categories.permission,
@@ -181,9 +239,18 @@ export const routeTitleMap: RouteTitleMap = {
     titleEn: "Roles & Permissions",
     subtitleEn: "Manage system roles and permissions",
   },
+  householdMembers: {
+    path: privateRoutesName.householdMembers,
+    title: "Thành viên",
+    subtitle: "Thành viên trong gia đình",
+    titleEn: "Members",
+    subtitleEn: "Household members",
+  },
   household: {
     path: privateRoutesName.household,
     title: "Hộ gia đình",
     subtitle: "Quản lý thông tin hộ gia đình",
+    titleEn: "Family",
+    subtitleEn: "Manage your household",
   },
 };

@@ -66,6 +66,15 @@ const clientSlice = createSlice({
       state.currentHousehold =
         (action.payload as { household?: Household | null } | null)?.household ?? null;
     },
+    updatePersonalInfo: (state, action: PayloadAction<Pick<UserInfo, "id" | "name" | "email" | "phone" | "dob" | "gender">>) => {
+      if (state.info?.id === action.payload.id) {
+        state.info.name = action.payload.name;
+        state.info.email = action.payload.email;
+        state.info.phone = action.payload.phone;
+        state.info.dob = action.payload.dob;
+        state.info.gender = action.payload.gender;
+      }
+    },
     setCurrentHousehold: (state, action: PayloadAction<Household | null>) => {
       state.currentHousehold = action.payload;
     },
@@ -97,6 +106,7 @@ export const {
   setIsMobile,
   setDrawerOpen,
   setInfo,
+  updatePersonalInfo,
   setCurrentHousehold,
   setFormat,
   setPermissions,

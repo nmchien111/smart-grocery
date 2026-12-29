@@ -1,4 +1,4 @@
-import { Button, Descriptions, Modal, Popconfirm } from "antd";
+import { Alert, Button, Descriptions, Modal, Popconfirm } from "antd";
 import {
   HouseholdLeaveDecision,
   HouseholdLeaveRequestStatusEnum,
@@ -6,8 +6,11 @@ import {
   HouseholdMemberRoleEnum,
   PendingHouseholdLeaveRequest,
 } from "../household.model";
+import { MemberDietaryProfile } from "./MemberDietaryProfile";
 
 interface HouseholdMemberDetailModalProps {
+  viewerId: string;
+  canViewDietaryProfile: boolean;
   member: HouseholdMember | null;
   open: boolean;
   canTransferOwnership: boolean;
@@ -21,6 +24,8 @@ interface HouseholdMemberDetailModalProps {
 }
 
 export const HouseholdMemberDetailModal: React.FC<HouseholdMemberDetailModalProps> = ({
+  viewerId,
+  canViewDietaryProfile,
   member,
   open,
   canTransferOwnership,
@@ -104,6 +109,15 @@ export const HouseholdMemberDetailModal: React.FC<HouseholdMemberDetailModalProp
           </Descriptions.Item>
         )}
       </Descriptions>
+    )}
+    {member && open && (
+      <div className="mt-4 max-h-[45vh] overflow-y-auto">
+        {canViewDietaryProfile ? (
+          <MemberDietaryProfile key={member.id} viewerId={viewerId} memberId={member.id} />
+        ) : (
+          <Alert type="info" message="Chỉ thành viên của gia đình này mới xem được hồ sơ ăn uống." />
+        )}
+      </div>
     )}
   </Modal>
 );

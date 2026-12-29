@@ -9,6 +9,25 @@ import { CreateUserSchema, UpdateUserSchema } from "./user.validator";
 jest.mock("@/shared/utils/repositoryFactory", () => ({ RepositoryFactory: {} }));
 jest.mock("@/shared/base/BaseService", () => ({ BaseService: class {} }));
 
+describe("household in the user list", () => {
+  it("attaches the active household and null for users without one", async () => {
+    const findActiveMemberships = jest.fn<(ids: string[]) => Promise<unknown[]>>().mockResolvedValue([
+      { userId: "a", household: { id: "h", name: "Nhà A" } },
+    ]);
+    const service = new UserService({ findActiveMemberships } as unknown as UserRepository);
+    const users = [{ id: "a" }, { id: "b" }];
+
+    await (service as unknown as { attachMoreDataToEntities(list: unknown[]): Promise<void> })
+      .attachMoreDataToEntities(users);
+
+    expect(findActiveMemberships).toHaveBeenCalledWith(["a", "b"]);
+    expect(users).toEqual([
+      { id: "a", household: { id: "h", name: "Nhà A" } },
+      { id: "b", household: null },
+    ]);
+  });
+});
+
 describe("assigning system roles", () => {
   const service = new UserService({} as UserRepository);
   const actor = (type: RoleTypeEnum) => ({

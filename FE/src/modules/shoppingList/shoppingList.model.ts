@@ -6,6 +6,8 @@ import { Attribute } from "../attribute";
 export interface ShoppingListQuery extends ApiRequestQuery {
   householdId?: string;
   status?: ShoppingListStatusEnum;
+  fromDate?: string;
+  toDate?: string;
   moreQuery?: Record<string, unknown>;
 }
 
@@ -45,6 +47,7 @@ export interface ShoppingList extends Entity {
   description: string;
   status: ShoppingListStatusEnum;
   householdId: string;
+  shoppingDate: string | null;
 
   houseHold?: HouseholdSummary | null;
   shoppingListItems?: ShoppingListItem[];
@@ -54,17 +57,37 @@ export interface ShoppingList extends Entity {
   checkedCount?: number;
   totalItemsCount?: number;
 }
+export const getItemProgress = (item: ShoppingList) => {
+  const hasStats =
+    typeof item.totalItemsCount === "number" ||
+    typeof item.checkedCount === "number" ||
+    Array.isArray(item.shoppingListItems);
+
+  if (!hasStats) {
+    return null;
+  }
+
+  const total = item.totalItemsCount ?? item.shoppingListItems?.length ?? 0;
+  const checked =
+    item.checkedCount ?? item.shoppingListItems?.filter((i) => i.isPurchased).length ?? 0;
+  const percent = total > 0 ? Math.round((checked / total) * 100) : 0;
+
+  return { total, checked, percent };
+};
+
 export interface CreateShoppingListPayload {
   householdId: string;
   name: string;
   description?: string;
   status?: ShoppingListStatusEnum;
+  shoppingDate: string;
 }
 
 export interface UpdateShoppingListPayload {
   name?: string;
   description?: string;
   status?: ShoppingListStatusEnum;
+  shoppingDate?: string;
 }
 
 export interface CreateShoppingListItemPayload {

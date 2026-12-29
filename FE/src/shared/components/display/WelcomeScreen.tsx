@@ -34,7 +34,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
     {
       key: privateRoutesName.profile,
       icon: <Icon icon="flowbite:profile-card-outline" height="25" />,
-      label: "Thông tin cá nhân",
+      label: "Hồ sơ",
       to: privateRoutesName.profile,
     },
   ].filter(Boolean);

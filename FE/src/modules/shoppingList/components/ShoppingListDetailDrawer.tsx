@@ -81,6 +81,9 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
     return [...items].sort((a, b) => Number(a.isPurchased) - Number(b.isPurchased));
   }, [itemsQuery.data]);
 
+  const purchasedCount = sortedItems.filter((item) => item.isPurchased).length;
+  const showProgress = totalItemsCount > 0 && totalItemsCount <= sortedItems.length;
+
   return (
     <Drawer
       open={open}
@@ -89,29 +92,43 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
       width="100%"
       closable={false}
       styles={{
-        body: { padding: 16, display: "flex", flexDirection: "column", gap: 16 },
+        body: { padding: 16, display: "flex", flexDirection: "column", gap: 12 },
       }}
+      classNames={{ body: "bg-slate-50 dark:bg-slate-950" }}
       className="max-w-lg mx-auto"
     >
-      {/* Header giống mẫu */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <Typography.Title level={3} className="!mb-0.5 truncate">
-            {list?.name || "Danh sách đi chợ"}
-          </Typography.Title>
-          <p className="m-0 text-sm text-slate-500 dark:text-slate-400">
-            {list?.description || "Danh sách mua sắm hằng ngày"}
-          </p>
+      <div className="rounded-3xl bg-gradient-to-br from-emerald-800 to-emerald-600 p-4 text-white shadow-md">
+        <div className="flex items-start gap-3">
+          <Button
+            shape="circle"
+            type="text"
+            onClick={onClose}
+            icon={<Icon icon="solar:alt-arrow-left-linear" width={22} />}
+            className="shrink-0 !bg-white/15 !text-white hover:!bg-white/25"
+            aria-label="Quay lại"
+          />
+          <div className="min-w-0 flex-1">
+            <h2 className="m-0 truncate text-xl font-bold text-white">
+              {list?.name || "Danh sách đi chợ"}
+            </h2>
+            <p className="m-0 truncate text-xs text-emerald-100">
+              {list?.description || "Danh sách mua sắm hằng ngày"}
+            </p>
+          </div>
         </div>
-
-        <Button
-          shape="circle"
-          type="text"
-          onClick={onClose}
-          icon={<Icon icon="solar:alt-arrow-left-linear" width={22} />}
-          className="bg-slate-100 dark:bg-slate-800 shrink-0"
-          aria-label="Quay lại"
-        />
+        {showProgress && (
+          <div className="mt-3 space-y-1.5">
+            <div className="h-2 overflow-hidden rounded-full bg-white/20">
+              <div
+                className="h-full rounded-full bg-white transition-all"
+                style={{ width: `${(purchasedCount / totalItemsCount) * 100}%` }}
+              />
+            </div>
+            <div className="text-xs text-emerald-50">
+              Đã mua {purchasedCount}/{totalItemsCount} món
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Checklist items */}
@@ -181,9 +198,9 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
                       setAddItemOpen(true);
                     }
                   }}
-                  className={`flex items-center gap-3 rounded-xl bg-slate-100 p-3 text-slate-900 dark:bg-slate-800 dark:text-slate-100 ${
+                  className={`flex items-center gap-3 rounded-2xl border border-solid border-slate-200 bg-white p-3 text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 ${
                     canEditItem
-                      ? "cursor-pointer transition-colors hover:bg-slate-200/80 dark:hover:bg-slate-700/80"
+                      ? "cursor-pointer transition-colors hover:border-emerald-400"
                       : ""
                   }`}
                 >
@@ -193,6 +210,7 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
                     onKeyDown={(e) => e.stopPropagation()}
                   >
                     <Checkbox
+                      className="[&_.ant-checkbox-inner]:!rounded-full"
                       checked={item.isPurchased}
                       disabled={isCompleted || !canUpdateItems || isRowBusy}
                       onChange={(event) =>
@@ -253,18 +271,20 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
               );
             })}
 
-            <Pagination
-              current={page}
-              pageSize={size}
-              total={totalItemsCount}
-              showSizeChanger={false}
-              onChange={(nextPage) => setPage(nextPage)}
-            />
+            {totalItemsCount > size && (
+              <Pagination
+                current={page}
+                pageSize={size}
+                total={totalItemsCount}
+                showSizeChanger={false}
+                onChange={(nextPage) => setPage(nextPage)}
+              />
+            )}
           </>
         ) : null}
       </div>
 
-      <div className="space-y-1.5 px-1 pt-2 border-t border-slate-200 dark:border-slate-800 text-sm">
+      <div className="space-y-1.5 rounded-2xl border border-solid border-slate-200 bg-white p-3 text-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex items-center justify-between">
           <span className="text-slate-500 dark:text-slate-400">Tổng mặt hàng</span>
           <Typography.Text strong>{totalItemsCount}</Typography.Text>
@@ -292,10 +312,11 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
           message="Cần quyền tạo thực phẩm trong kho để hoàn thành danh sách."
         />
       )}
-      <div className="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2">
         <Button
           type="default"
-          className="flex-1 rounded-xl h-10"
+          shape="round"
+          className="h-11 flex-1"
           icon={<Icon icon="solar:add-circle-linear" width={18} />}
           disabled={isCompleted || !canUpdateItems || !canReadIngredients || !list || !info?.id}
           onClick={() => {
@@ -309,7 +330,8 @@ export const ShoppingListDetailDrawer: React.FC<ShoppingListDetailDrawerProps> =
         {!isCompleted && (
           <Button
             type="primary"
-            className="flex-1 rounded-xl h-10"
+            shape="round"
+            className="h-11 flex-1"
             disabled={!canUpdateItems || !canImport || !list || !info?.id}
             onClick={() => setCompleteOpen(true)}
           >

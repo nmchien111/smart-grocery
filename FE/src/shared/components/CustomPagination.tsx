@@ -50,7 +50,7 @@ const CustomPagination: React.FC<CustomPaginationProps> = ({
           {`Đang hiển thị ${length} trên tổng số ${totalRecords || 0} ${itemName}`}
         </div>
       )}
-      <div className="w-fit min-w-96 flex justify-end">
+      <div className="w-fit lg:min-w-96 flex justify-end">
         <Pagination
           current={currentPage}
           pageSize={size}

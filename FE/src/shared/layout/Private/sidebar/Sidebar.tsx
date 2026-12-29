@@ -11,16 +11,17 @@ type MenuItem = Required<MenuProps>["items"][number];
 
 export type SideBarProps = {
   items: MenuItem[];
+  width?: number;
 };
 
-const Sidebar: React.FC<SideBarProps> = ({ items }) => {
+const Sidebar: React.FC<SideBarProps> = ({ items, width = 220 }) => {
   const { collapsed } = useGlobalData();
 
   return (
     <Sider
       theme="light"
       collapsed={collapsed}
-      width={220}
+      width={width}
       className="
         border-r border-black/5
         shadow-[2px_0_8px_rgba(0,0,0,0.04)]

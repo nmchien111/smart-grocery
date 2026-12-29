@@ -8,6 +8,9 @@ import { User } from "@/database/models/User";
 import { Attribute } from "@/database/models/Attribute";
 import { Ingredient } from "@/database/models/Ingredient";
 import { FridgeItem } from "@/database/models/FridgeItem";
+import { Recipe } from "@/database/models/Recipe";
+import { ShoppingList } from "@/database/models/ShoppingList";
+import { Household } from "@/database/models/Household";
 
 export const prefixMap = new Map<
   EntityTarget<ObjectLiteral>,
@@ -17,6 +20,9 @@ export const prefixMap = new Map<
   [Attribute, { prefix: "ATTR", length: 5 }],
   [Ingredient, { prefix: "NL", length: 5 }],
   [FridgeItem, { prefix: "MH", length: 5 }],
+  [Recipe, { prefix: "CT", length: 5 }],
+  [ShoppingList, { prefix: "DS", length: 5 }],
+  [Household, { prefix: "GĐ", length: 5 }],
 ]);
 
 export const exceptionMap = new Map<string, { prefix: string; length: number }>(

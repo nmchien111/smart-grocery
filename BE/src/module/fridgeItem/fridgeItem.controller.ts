@@ -17,6 +17,7 @@ import {
   FridgeItemQuerySchema,
   MoveFridgeItemLocationSchema,
   ConsumeFridgeItemSchema,
+  WasteFridgeItemSchema,
 } from "./fridgeItem.validator";
 
 @injectable()
@@ -34,7 +35,7 @@ export class FridgeItemController extends BaseController<FridgeItem> {
       DatabaseConfig.manager,
       getShoppingUserId(req),
     );
-    const { page, size, location } = FridgeItemQuerySchema.parse(req.query);
+    const { page, size, location, keyword } = FridgeItemQuerySchema.parse(req.query);
     const query = DatabaseConfig.manager
       .createQueryBuilder(FridgeItem, "fridge")
       .innerJoin("fridge.shoppingListItem", "item")
@@ -45,8 +46,14 @@ export class FridgeItemController extends BaseController<FridgeItem> {
         { householdId },
       )
       .leftJoinAndSelect("fridge.ingredient", "ingredient")
-      .leftJoinAndSelect("fridge.unit", "unit");
+      .leftJoinAndSelect("fridge.unit", "unit")
+      .andWhere("fridge.quantity > :minQuantity", { minQuantity: 0 });
     if (location) query.andWhere("fridge.location = :location", { location });
+    if (keyword) {
+      query.andWhere("ingredient.name ILIKE :keyword", {
+        keyword: `%${keyword.replace(/[\\%_]/g, "\\$&")}%`,
+      });
+    }
     const [data, totalRecords] = await query
       .orderBy("fridge.createdAt", "DESC")
       .addOrderBy("fridge.id", "DESC")
@@ -138,6 +145,34 @@ export class FridgeItemController extends BaseController<FridgeItem> {
       res,
       data: item ?? consumed,
       message: "Tiêu thụ thực phẩm thành công",
+    });
+  });
+
+  recordWaste = asyncHandler(async (req: Request, res: Response) => {
+    const result = await this.service.recordWaste(
+      req.params.id,
+      getShoppingUserId(req),
+      WasteFridgeItemSchema.parse(req.body),
+    );
+    sendResponse({
+      res,
+      data: {
+        item: result.item,
+        transaction: {
+          id: result.transaction.id,
+          transactionType: result.transaction.transactionType,
+          wasteReason: result.transaction.wasteReason,
+          quantityBefore: result.transaction.quantityBefore,
+          quantityDelta: result.transaction.quantityDelta,
+          quantityAfter: result.transaction.quantityAfter,
+          unitCost: result.transaction.unitCost,
+          valueDelta: result.transaction.valueDelta,
+          unitId: result.transaction.unitId,
+          note: result.transaction.note,
+          createdAt: result.transaction.createdAt,
+        },
+      },
+      message: "Ghi nhận lãng phí thành công",
     });
   });
 }

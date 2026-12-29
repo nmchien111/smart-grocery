@@ -74,6 +74,7 @@ describe("fridge location filter", () => {
     expect(query.innerJoin).toHaveBeenCalledWith(
       "item.shoppingList", "list", "list.householdId = :householdId", { householdId: "authorized-household" },
     );
+    expect(query.andWhere).toHaveBeenCalledWith("fridge.quantity > :minQuantity", { minQuantity: 0 });
     expect(query.andWhere).toHaveBeenCalledWith("fridge.location = :location", { location: "FREEZER" });
     expect(query.andWhere.mock.invocationCallOrder[0]).toBeLessThan(query.skip.mock.invocationCallOrder[0]);
     expect(query.skip).toHaveBeenCalledWith(2);
@@ -85,7 +86,17 @@ describe("fridge location filter", () => {
   it("returns all locations when the filter is omitted", async () => {
     const response = await fetch(url);
     expect(response.status).toBe(200);
-    expect(query.andWhere).not.toHaveBeenCalled();
+    expect(query.andWhere).toHaveBeenCalledTimes(1);
+    expect(query.andWhere).toHaveBeenCalledWith("fridge.quantity > :minQuantity", { minQuantity: 0 });
+  });
+
+  it("searches by ingredient name before pagination and escapes wildcards", async () => {
+    const response = await fetch(`${url}?keyword=${encodeURIComponent(" 50%_sữa ")}`);
+    expect(response.status).toBe(200);
+    expect(query.andWhere).toHaveBeenCalledWith(
+      "ingredient.name ILIKE :keyword", { keyword: "%50\\%\\_sữa%" },
+    );
+    expect(query.andWhere.mock.invocationCallOrder[1]).toBeLessThan(query.skip.mock.invocationCallOrder[0]);
   });
 
   it("rejects an invalid location before querying", async () => {
