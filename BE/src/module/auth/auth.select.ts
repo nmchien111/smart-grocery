@@ -12,6 +12,7 @@ export const AuthSelectLite: FindOptionsSelect<User> = {
   gender: true,
   isActive: true,
   canLogin: true,
+  onboardingRequired: true,
   address: true,
   roleId: true,
 };

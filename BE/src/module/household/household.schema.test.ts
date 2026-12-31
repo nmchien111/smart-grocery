@@ -5,6 +5,8 @@ import { entities } from "@/database/models";
 import { HouseholdMember } from "@/database/models/HouseholdMember";
 import { HouseholdLeaveRequest } from "@/database/models/HouseholdLeaveRequest";
 import { AddHouseholdMembership1797671000000 } from "@/database/migrations/1797671000000-AddHouseholdMembership";
+import { FridgeItem } from "@/database/models/FridgeItem";
+import { ShoppingList } from "@/database/models/ShoppingList";
 
 class MetadataDataSource extends DataSource {
   async prepare(): Promise<void> {
@@ -13,6 +15,11 @@ class MetadataDataSource extends DataSource {
 }
 
 describe("Household schema", () => {
+  it("does not register unfinished household-data entities for synchronization", () => {
+    expect(entities).not.toContain(FridgeItem);
+    expect(entities).not.toContain(ShoppingList);
+  });
+
   it("registers the active membership and pending-request indexes", async () => {
     const source = new MetadataDataSource({ type: "postgres", entities });
     await source.prepare();

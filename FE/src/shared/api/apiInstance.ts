@@ -4,12 +4,24 @@ import { apiEndpoint, BASE_URL } from "../constants/apiEndpoint";
 
 const apiInstance = axios.create({
   baseURL: BASE_URL,
-  timeout: 10000,
+  timeout: 195000,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
 });
+
+export const isHouseholdScopedRequest = (url?: string): boolean =>
+  [
+    apiEndpoint.household.base,
+    apiEndpoint.fridgeItem.base,
+    apiEndpoint.inventoryTransaction.base,
+    apiEndpoint.report.base,
+    apiEndpoint.mealPlan.base,
+    apiEndpoint.dietaryProfile.members,
+    apiEndpoint.dietaryProfile.geminiConsent,
+    apiEndpoint.dietaryProfile.geminiConsentedMembers,
+  ].some((base) => url === base || !!url?.startsWith(`${base}/`));
 
 export async function attachDeviceId(config: any) {
   const deviceId = localStorage.getItem("deviceId") || "1";
@@ -45,11 +57,19 @@ apiInstance.interceptors.response.use(
     const isLoginRequest =
       error.config?.method?.toLowerCase() === "post" &&
       error.config?.url === apiEndpoint.auth.login;
+    const isHouseholdPermissionError =
+      isHouseholdScopedRequest(error.config?.url) &&
+      response?.status === 401 &&
+      response?.data?.message === "Insufficient permissions";
 
     if (response && !isLoginRequest) {
       const { status = 500 } = response || {};
 
-      if ((status === 401 || status === 403) && !isSessionExpired) {
+      if (
+        !isHouseholdPermissionError &&
+        (status === 401 || (status === 403 && !isHouseholdScopedRequest(error.config?.url))) &&
+        !isSessionExpired
+      ) {
         isSessionExpired = true;
 
         // Xóa thông tin đăng nhập

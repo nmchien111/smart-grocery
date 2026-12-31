@@ -5,7 +5,10 @@ import {
   BaseCreateSchema,
   BaseUpdateSchema,
 } from "@/shared/base/BaseValidator";
-import { HouseholdMemberRoleEnum } from "@/shared/constants/enum";
+import {
+  HouseholdLeaveRequestStatusEnum,
+  HouseholdMemberRoleEnum,
+} from "@/shared/constants/enum";
 
 export const CreateHouseholdSchema = BaseCreateSchema.extend({
   code: z.string().trim().max(50).nullable().optional(),
@@ -22,7 +25,7 @@ export const UpdateHouseholdSchema = BaseUpdateSchema.extend({
 });
 
 export const JoinHouseholdByInviteSchema = z.object({
-  inviteCode: z.string().trim().min(4).max(32),
+  inviteCode: z.string().trim().toLowerCase().regex(/^[0-9a-f]{32}$/),
 });
 
 export const UpsertHouseholdMemberSchema = z.object({
@@ -39,6 +42,21 @@ export const HouseholdQuerySchema = BaseQuerySchema.extend({
 
 export const HouseholdParamsSchema = BaseParamsSchema;
 
+export const HouseholdLeaveRequestParamsSchema = HouseholdParamsSchema.extend({
+  requestId: z.uuid(),
+});
+
+export const DecideHouseholdLeaveRequestSchema = z.object({
+  decision: z.enum([
+    HouseholdLeaveRequestStatusEnum.APPROVED,
+    HouseholdLeaveRequestStatusEnum.REJECTED,
+  ]),
+});
+
+export const TransferHouseholdOwnershipSchema = z.object({
+  memberId: z.uuid(),
+});
+
 export type CreateHouseholdDto = z.infer<typeof CreateHouseholdSchema>;
 export type UpdateHouseholdDto = z.infer<typeof UpdateHouseholdSchema>;
 export type JoinHouseholdByInviteDto = z.infer<
@@ -49,3 +67,9 @@ export type UpsertHouseholdMemberDto = z.infer<
 >;
 export type HouseholdQueryDto = z.infer<typeof HouseholdQuerySchema>;
 export type HouseholdParamsDto = z.infer<typeof HouseholdParamsSchema>;
+export type DecideHouseholdLeaveRequestDto = z.infer<
+  typeof DecideHouseholdLeaveRequestSchema
+>;
+export type TransferHouseholdOwnershipDto = z.infer<
+  typeof TransferHouseholdOwnershipSchema
+>;

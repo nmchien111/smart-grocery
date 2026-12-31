@@ -1,5 +1,6 @@
 import { Module, Permission, PermissionStructure } from "@/shared/constants/permission";
 import { UserInfo } from "../interfaces/auth";
+import { RoleTypeEnum } from "../constants/enum";
 
 /**
  * Kiểm tra xem user có quyền cụ thể nào đó không
@@ -26,6 +27,9 @@ export const checkAnyModule = (
 ): boolean => {
   return modules.some((m) => checkModule(permissions, m));
 };
+
+export const isSystemAdmin = (info: UserInfo | null): boolean =>
+  info?.username === "admin" || info?.role?.type === RoleTypeEnum.SYSTEM;
 
 export const handleCheckLockAction = (record: any, info: UserInfo | null) => {
   if (info?.username === "admin") return false;

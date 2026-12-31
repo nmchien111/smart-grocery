@@ -126,7 +126,8 @@ type CodeType =
   | "ingredient"
   | "purchase"
   | "inventoryAdjustment"
-  | "storeTransfer";
+  | "storeTransfer"
+  | "fridgeItem";
 
 interface SetFormCodeParams {
   form?: FormInstance;

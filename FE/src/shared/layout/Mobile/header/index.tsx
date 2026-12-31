@@ -6,13 +6,22 @@ import UserBar from "./components/UserBar";
 import { useNavigate } from "react-router-dom";
 import { SideBarMenuItems } from "@/shared/layout/Private/sidebar/components/MenuItem";
 import { privateRoutesName } from "@/shared/constants/routerName";
+import { useGlobalData } from "@/shared/hooks/useGlobalData";
 
 const { Header } = Layout;
 
 const isMainRoute = (path: string): boolean => {
   const menuItems = SideBarMenuItems();
 
-  if (path === "/" || path === privateRoutesName.dashboard) return true;
+  // Các trang gốc của thanh tab không có nút quay lại
+  if (
+    path === privateRoutesName.dashboard ||
+    path === privateRoutesName.household ||
+    path === privateRoutesName.inventories.report
+  )
+    return true;
+  // Trang con của tab Gia đình
+  if (path === privateRoutesName.inventories.fridgeItem) return false;
 
   const collectKeys = (items: any[]): string[] => {
     let keys: string[] = [];
@@ -30,8 +39,11 @@ const isMainRoute = (path: string): boolean => {
 
 const AppHeader: React.FC = () => {
   const navigate = useNavigate();
+  const { info } = useGlobalData();
 
   const showBackButton = !isMainRoute(location.pathname);
+  const isPersonal = location.pathname === privateRoutesName.dashboard;
+  const firstName = info?.name?.trim().split(/\s+/).pop();
 
   return (
     <Header
@@ -39,18 +51,26 @@ const AppHeader: React.FC = () => {
       bg-panel m-0 h-12 shrink-0 md:my-3 md:h-16 flex flex-row justify-between items-center
       p-3 md:p-0 border-b select-none"
     >
-      <div className="h-8 w-8">
-        <Button
-          onClick={() => navigate(-1)}
-          className={`
-            items-center justify-center p-0
-            h-8 w-8 rounded-full border-[#F2F2F5] ${showBackButton ? "flex" : "hidden"}
-          `}
-        >
-          <ChevronLeftIcon className="h-3" />
-        </Button>
-      </div>
-      <CustomTitle />
+      {isPersonal ? (
+        <h1 className="m-0 min-w-0 flex-1 truncate pl-1 text-xl font-semibold">
+          {firstName ? `Xin chào, ${firstName}` : "Xin chào"}
+        </h1>
+      ) : (
+        <>
+          <div className="h-8 w-8">
+            <Button
+              onClick={() => navigate(-1)}
+              className={`
+                items-center justify-center p-0
+                h-8 w-8 rounded-full border-[#F2F2F5] ${showBackButton ? "flex" : "hidden"}
+              `}
+            >
+              <ChevronLeftIcon className="h-3" />
+            </Button>
+          </div>
+          <CustomTitle />
+        </>
+      )}
       <div className="h-8 w-8">
         <div className={`${showBackButton ? "hidden" : "w-8 h-8"}`}>
           <UserBar />

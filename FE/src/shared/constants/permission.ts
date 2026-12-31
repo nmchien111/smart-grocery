@@ -7,35 +7,28 @@ import { RoleTypeEnum } from "./enum";
  */
 export const MODULES = [
   // ===== Reports (read-only) =====
+  "ai",
   "report",
   "fundReport",
 
-  "order",
-
-  "item", // Mặt hàng (Sản phẩm)
-  "modifierGroup", // Nhóm lựa chọn
-  "menu", // Thực đơn
+  "shoppingList",
+  "mealPlan",
 
   "ingredient",
-  "purchase",
-  "inventoryAdjustment",
-  "storeTransfer",
   "inventoryReport",
+  "inventoryTransaction",
+  "fridgeItem",
 
   // ===== Core entities / danh mục =====
   "user",
   "store",
+  "item",
+  "modifierGroup",
   "role",
   "household",
+  "recipe",
 
   "area",
-  "customer",
-
-  // ===== Fund & related =====
-  "fund",
-  "fundAdjustment",
-  "fundTransfer",
-  "incomeExpense",
 
   // ===== Attribute / Thuộc tính =====
   "category",
@@ -58,7 +51,7 @@ export type PermissionStructure = {
 /**
  * Các module chỉ có quyền read theo từng context
  */
-export const ReadOnlyModules: Module[] = ["report", "fundReport"];
+export const ReadOnlyModules: Module[] = ["report", "inventoryReport", "ai"];
 
 /**
  * =========================
@@ -71,37 +64,51 @@ export const moduleMap: Record<Module, string> = {
   fundReport: "Báo cáo tồn quỹ",
 
   // Business
-  order: "Đơn hàng",
+  shoppingList: "Danh sách mua sắm",
+  fridgeItem: "Đồ trong tủ lạnh",
 
-  // Product
-  item: "Mặt hàng",
-  modifierGroup: "Nhóm lựa chọn",
-  menu: "Thực đơn",
+  recipe: "Công thức nấu ăn",
+  mealPlan: "Thực đơn",
 
   // Inventory
   ingredient: "Nguyên liệu",
-  purchase: "Phiếu nhập hàng",
-  inventoryAdjustment: "Điều chỉnh tồn kho",
-  storeTransfer: "Chuyển kho",
-  inventoryReport: "Báo cáo tồn kho",
-
-  // Finance
-  fund: "Danh sách quỹ",
-  fundAdjustment: "Điều chỉnh quỹ",
-  fundTransfer: "Chuyển quỹ",
-  incomeExpense: "Thu chi",
+  inventoryReport: "Xu hướng tiêu thụ",
+  inventoryTransaction: "Biến động tiêu thụ",
 
   area: "Danh sách khu vực",
   store: "Danh sách cửa hàng",
   household: "Danh sách hộ gia đình",
 
   // Core / config
-  user: "Danh sách nhân sự",
+  user: "Danh sách người dùng",
+  item: "Mặt hàng",
+  modifierGroup: "Nhóm lựa chọn",
   role: "Phân quyền",
 
   // Master data
-  customer: "Danh sách khách hàng",
   category: "Danh mục",
+  ai: "AI",
+};
+
+export const moduleMapEn: Record<Module, string> = {
+  report: "Overview Report",
+  fundReport: "Fund Balance Report",
+  shoppingList: "Shopping Lists",
+  mealPlan: "Meal Plans",
+  recipe: "Recipes",
+  ingredient: "Ingredients",
+  fridgeItem: "Fridge Inventory",
+  inventoryReport: "Inventory Report",
+  inventoryTransaction: "Inventory Transactions",
+  area: "Areas",
+  store: "Stores",
+  household: "Households",
+  user: "Users",
+  item: "Products",
+  modifierGroup: "Modifier Groups",
+  role: "Roles & Permissions",
+  category: "Categories",
+  ai: "AI",
 };
 
 /**
@@ -116,6 +123,13 @@ export const permissionMap: Record<Permission, string> = {
   delete: "Xoá",
 };
 
+export const permissionMapEn: Record<Permission, string> = {
+  read: "View",
+  create: "Create",
+  update: "Edit",
+  delete: "Delete",
+};
+
 /**
  * =========================
  * UI GROUPING
@@ -123,33 +137,29 @@ export const permissionMap: Record<Permission, string> = {
  */
 export const role: {
   title: string;
+  titleEn: string;
   modules: Module[];
 }[] = [
   {
     title: "Báo cáo",
-    modules: ["report", "fundReport"],
+    titleEn: "Reports",
+    modules: ["report", "inventoryReport"],
   },
   {
-    title: "Kinh doanh",
-    modules: ["order"],
-  },
-
-  {
-    title: "Sản phẩm",
-    modules: ["item", "modifierGroup", "menu"],
+    title: "Mua sắm",
+    titleEn: "Shopping",
+    modules: ["shoppingList", "mealPlan"],
   },
 
   {
-    title: "Tài chính",
-    modules: ["fund", "fundAdjustment", "fundTransfer", "incomeExpense"],
-  },
-  {
-    title: "Xuất nhập tồn kho",
-    modules: ["ingredient", "purchase", "inventoryAdjustment", "storeTransfer", "inventoryReport"],
+    title: "Tủ lạnh",
+    titleEn: "Refrigerator",
+    modules: ["inventoryTransaction", "fridgeItem"],
   },
   {
     title: "Danh mục",
-    modules: ["customer", "category", "user"],
+    titleEn: "Categories",
+    modules: ["category", "user", "ingredient", "recipe", "ai"],
   },
 ];
 

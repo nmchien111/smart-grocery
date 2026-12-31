@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import { describe, expect, it, jest } from "@jest/globals";
-import { RoleTypeEnum } from "@/database/models/Role";
 import { AuthUtils } from "@/shared/utils/auth.utils";
 import { AuthRepository } from "./auth.repository";
 import { AuthService } from "./auth.service";
@@ -16,7 +15,7 @@ describe("registration role", () => {
     const repository = {
       findByEmail: jest.fn<() => Promise<null>>().mockResolvedValue(null),
       findByUsername: jest.fn<() => Promise<null>>().mockResolvedValue(null),
-      findDefaultUserRole: jest.fn<(type: RoleTypeEnum) => Promise<{ id: string }>>().mockResolvedValue({ id: "user-role" }),
+      findDefaultUserRole: jest.fn<() => Promise<{ id: string }>>().mockResolvedValue({ id: "user-role" }),
       createRegisteredUser: jest.fn<(input: object) => Promise<object>>().mockResolvedValue({
         id: "new-user", name: data.name, username: data.username, email: data.email,
       }),
@@ -25,7 +24,7 @@ describe("registration role", () => {
     const service = new AuthService(repository as unknown as AuthRepository);
     const parsed = RegisterSchema.parse({ ...data, roleId: "attacker-role" });
     const result = await service.register(parsed);
-    expect(repository.findDefaultUserRole).toHaveBeenCalledWith(RoleTypeEnum.USER);
+    expect(repository.findDefaultUserRole).toHaveBeenCalledWith();
     expect(repository.createRegisteredUser).toHaveBeenCalledWith(expect.objectContaining({
       roleId: "user-role", password: "hashed",
     }));

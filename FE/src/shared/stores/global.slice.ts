@@ -3,7 +3,7 @@ import { FormatData } from "@/shared/interfaces/format";
 import { PermissionStructure } from "@/shared/constants/permission";
 import { Filter, ThemeMode } from "@/shared/interfaces/common";
 import { UserInfo } from "../interfaces/auth";
-import { Store } from "@/modules/store";
+import { Household } from "@/modules/household/household.model";
 
 export interface GlobalState {
   horizontal: boolean;
@@ -17,7 +17,7 @@ export interface GlobalState {
   customTitle: string | null;
   themeMode: ThemeMode;
   filter: Filter;
-  currentStore: Store | null;
+  currentHousehold: Household | null;
 }
 
 const getDefaultTheme = (): ThemeMode => {
@@ -28,7 +28,6 @@ const getDefaultTheme = (): ThemeMode => {
 };
 
 const initialState: GlobalState = {
-  // horizontal: localStorage.getItem("layout") !== "vertical",
   horizontal: false,
   collapsed: false,
   isMobile:
@@ -41,7 +40,7 @@ const initialState: GlobalState = {
   customTitle: null,
   themeMode: getDefaultTheme(),
   filter: {},
-  currentStore: null,
+  currentHousehold: null,
 };
 
 const clientSlice = createSlice({
@@ -64,9 +63,20 @@ const clientSlice = createSlice({
     setInfo: (state, action: PayloadAction<UserInfo | null | undefined>) => {
       state.info = action.payload || null;
       state.permissions = action.payload?.permissions || null;
-      if (action.payload?.store) {
-        state.currentStore = action.payload.store;
+      state.currentHousehold =
+        (action.payload as { household?: Household | null } | null)?.household ?? null;
+    },
+    updatePersonalInfo: (state, action: PayloadAction<Pick<UserInfo, "id" | "name" | "email" | "phone" | "dob" | "gender">>) => {
+      if (state.info?.id === action.payload.id) {
+        state.info.name = action.payload.name;
+        state.info.email = action.payload.email;
+        state.info.phone = action.payload.phone;
+        state.info.dob = action.payload.dob;
+        state.info.gender = action.payload.gender;
       }
+    },
+    setCurrentHousehold: (state, action: PayloadAction<Household | null>) => {
+      state.currentHousehold = action.payload;
     },
     setFormat: (state, action: PayloadAction<FormatData>) => {
       state.format = action.payload;
@@ -96,6 +106,8 @@ export const {
   setIsMobile,
   setDrawerOpen,
   setInfo,
+  updatePersonalInfo,
+  setCurrentHousehold,
   setFormat,
   setPermissions,
   setTotalUnread,

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/svg+xml" href="/supermarket-svgrepo-com.svg" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
@@ -49,50 +49,54 @@
 
       .full-screen {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100vh;
+        inset: 0;
         display: flex;
         flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
         z-index: 9999;
         overflow: hidden;
-        transition: all 0.9s ease-in-out;
+        background: radial-gradient(circle at 50% 35%, #eff6ff 0%, #fff 65%);
+        transition: opacity 0.9s ease-in-out;
       }
 
-      .top__full-screen,
-      .bot__full-screen {
-        flex: 1;
+      .logo-badge {
         display: flex;
-        justify-content: center;
         align-items: center;
-        gap: 16px;
-        background-color: var(--bg-panel);
-        transition: transform 0.9s ease-in-out;
+        justify-content: center;
+        width: 96px;
+        height: 96px;
+        border-radius: 28px;
+        background-color: #fff;
+        box-shadow: 0 12px 32px rgba(37, 99, 235, 0.16);
+        animation: logoFloat 2s ease-in-out infinite;
+      }
+
+      .logo-badge img {
+        width: 60px;
+        height: 60px;
       }
 
       .logo-text {
-        font-size: 64px;
-        font-weight: bold;
-        color: var(--text-primary);
+        margin-top: 6px;
+        font-size: 28px;
+        font-weight: 700;
+        white-space: nowrap;
+        color: #0f172a;
         font-family: "JetBrains Mono", monospace;
       }
 
-      html[data-theme="dark"] .top__full-screen,
-      html[data-theme="dark"] .bot__full-screen {
-        background-color: #141414;
-      }
-
-      html[data-theme="dark"] .loading-container {
-        background-color: rgba(0, 0, 0, 0.4);
+      html[data-theme="dark"] .full-screen {
+        background: #141414;
       }
 
       html[data-theme="dark"] .logo-text {
         color: #fff;
       }
 
-      img.default-logo:not(.current-organization-logo) {
-        height: 80px;
+      html[data-theme="dark"] .loading-container {
+        background-color: rgba(0, 0, 0, 0.4);
       }
 
       .current-organization-logo {
@@ -115,23 +119,36 @@
         opacity: 0;
       }
 
-      .waiting__container {
-        min-height: 200px;
-      }
-
       .waiting-wrapper {
         display: flex;
-        align-items: center;
         gap: 8px;
+        margin-top: 18px;
       }
 
       .waiting {
-        width: 25px;
-        height: 25px;
+        width: 10px;
+        height: 10px;
         border-radius: 50%;
         background-color: var(--primary-color);
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
-        animation: animationLoading 1s ease-in-out infinite;
+        animation: waitingPulse 1s ease-in-out infinite;
+      }
+
+      @keyframes waitingPulse {
+        0%,
+        100% {
+          transform: scale(0.7);
+          opacity: 0.35;
+        }
+        50% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      @keyframes logoFloat {
+        50% {
+          transform: translateY(-6px);
+        }
       }
 
       .loading-container {
@@ -234,20 +251,14 @@
   <body>
     <!-- Loading Screen -->
     <div id="initial-loader" class="full-screen">
-      <div class="top__full-screen flex items-center">
-        <img src="/logo.svg" class="default-logo" onerror="this.src = '/logo.svg'" />
-        <span class="logo-text">Smart Grocery</span>
+      <div class="logo-badge">
+        <img src="/supermarket-svgrepo-com.svg" alt="" />
       </div>
-      <div class="bot__full-screen">
-        <div class="waiting__container full-width center" style="height: 100%">
-          <div class="waiting-wrapper">
-            <div class="waiting set_1"></div>
-            <div class="waiting set_2"></div>
-            <div class="waiting set_3"></div>
-            <div class="waiting set_4"></div>
-            <div class="waiting set_5"></div>
-          </div>
-        </div>
+      <span class="logo-text">Smart Grocery</span>
+      <div class="waiting-wrapper">
+        <div class="waiting set_1"></div>
+        <div class="waiting set_2"></div>
+        <div class="waiting set_3"></div>
       </div>
     </div>
 

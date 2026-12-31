@@ -3,19 +3,24 @@ import { Typography } from "antd";
 import { matchPath } from "react-router-dom";
 import { routeTitleMap } from "@/shared/constants/routerName";
 import { PROJECT_NAME } from "@/shared/constants/enum";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
 
 const { Title, Text } = Typography;
 
 const CustomTitle: React.FC = () => {
+  const { language } = useLanguage();
   const currentUrl = location.pathname;
   const matchedRoute = Object.values(routeTitleMap).find(
     (route) => typeof route.path === "string" && matchPath(route.path, currentUrl),
   );
+  const routeTitle = language === "en"
+    ? matchedRoute?.titleEn || matchedRoute?.title
+    : matchedRoute?.title;
 
   useEffect(() => {
-    const pageTitle = matchedRoute?.title ? `${PROJECT_NAME} | ${matchedRoute.title}` : PROJECT_NAME;
+    const pageTitle = routeTitle ? `${PROJECT_NAME} | ${routeTitle}` : PROJECT_NAME;
     document.title = pageTitle;
-  }, [matchedRoute]);
+  }, [routeTitle]);
 
   return (
     <div
@@ -38,7 +43,7 @@ const CustomTitle: React.FC = () => {
             fontWeight: 500,
           }}
         >
-          {matchedRoute?.title || ""}
+          {routeTitle || ""}
         </Title>
       </div>
     </div>

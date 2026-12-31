@@ -4,6 +4,7 @@ import DatabaseConfig from "@/config/database";
 import { PermissionStructure, Role, RoleTypeEnum } from "@/database/models/Role";
 import { User } from "@/database/models/User";
 import { AuthUtils } from "@/shared/utils/auth.utils";
+import { ensureNoHouseholdRole } from "@/module/permission/householdRoles";
 
 export async function bootstrap(manager: EntityManager, password: string): Promise<void> {
   if (!password.trim() || password.length < 12 || Buffer.byteLength(password, "utf8") > 72) {
@@ -31,6 +32,7 @@ export async function bootstrap(manager: EntityManager, password: string): Promi
     if (existing && (existing.deletedAt || existing.type !== type)) {
       throw new Error(`Existing ${type} role is deleted or has an unexpected type`);
     }
+    await ensureNoHouseholdRole(manager);
     if (!existing) {
       await roles.save(roles.create({ type, name, permissions }));
     }

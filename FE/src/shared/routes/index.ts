@@ -49,16 +49,49 @@ const privateRoutes: {
 }[] = [
   {
     path: privateRoutesName.dashboard,
-    component: desktopPage.DashboardPage,
+    component: desktopPage.HomePage,
+    mobileComponent: mobilePage.personal,
   },
   {
     path: privateRoutesName.setting,
     component: desktopPage.SettingPage,
   },
+  {
+    path: privateRoutesName.profile,
+    component: desktopPage.ProfilePage,
+  },
+  {
+    path: privateRoutesName.dietaryProfile,
+    component: desktopPage.DietaryProfilePage,
+  },
 
   {
     path: privateRoutesName.inventories.ingredient,
     component: desktopPage.IngredientPage,
+  },
+  {
+    path: privateRoutesName.inventories.shoppingList,
+    component: desktopPage.ShoppingListPage,
+  },
+  {
+    path: privateRoutesName.inventories.fridgeItem,
+    component: desktopPage.FridgeItemPage,
+  },
+  {
+    path: privateRoutesName.inventories.inventoryTransaction,
+    component: desktopPage.InventoryTransactionPage,
+  },
+  {
+    path: privateRoutesName.inventories.recipe,
+    component: desktopPage.RecipePage,
+  },
+  {
+    path: privateRoutesName.inventories.mealPlan,
+    component: desktopPage.MealPlanPage,
+  },
+  {
+    path: privateRoutesName.inventories.report,
+    component: desktopPage.ReportPage,
   },
 
   {
@@ -74,18 +107,6 @@ const privateRoutes: {
     path: privateRoutesName.categories.store,
     component: desktopPage.StorePage,
   },
-  {
-    path: privateRoutesName.categories.area.page,
-    component: desktopPage.AreaPage,
-  },
-  {
-    path: privateRoutesName.categories.area.add,
-    component: desktopPage.AddUpdateAreaPage,
-  },
-  {
-    path: privateRoutesName.categories.area.update,
-    component: desktopPage.AddUpdateAreaPage,
-  },
 
   {
     path: privateRoutesName.categories.user,
@@ -95,6 +116,10 @@ const privateRoutes: {
     path: privateRoutesName.household,
     component: desktopPage.HouseholdPage,
     mobileComponent: mobilePage.household,
+  },
+  {
+    path: privateRoutesName.householdMembers,
+    component: desktopPage.HouseholdMembersPage,
   },
   {
     path: privateRoutesName.categories.permission,

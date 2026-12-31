@@ -1,5 +1,5 @@
 import dayjs from "dayjs";
-import apiInstance from "./apiInstance";
+import apiInstance, { isHouseholdScopedRequest } from "./apiInstance";
 import { ApiResponse } from "../interfaces/api";
 import { apiEndpoint } from "../constants/apiEndpoint";
 
@@ -10,8 +10,11 @@ const getMessage = (statusCode: number): string | null => {
   return null;
 };
 
-const throwError = (error: any, isLoginRequest = false) => {
+const throwError = (error: any, isLoginRequest = false, householdScopedRequest = false) => {
   const { statusCode = 500, message = "Máy chủ gặp sự cố", errors } = error.response?.data || {};
+  if (householdScopedRequest && statusCode === 401 && message === "Insufficient permissions") {
+    return { statusCode, message: "Bạn không có quyền thực hiện thao tác này.", errors: [] };
+  }
   if (isLoginRequest && statusCode === 401) {
     return {
       statusCode,
@@ -19,13 +22,13 @@ const throwError = (error: any, isLoginRequest = false) => {
       errors: [],
     };
   }
-  if (isLoginRequest && statusCode === 403) {
+  if ((isLoginRequest || householdScopedRequest) && statusCode === 403) {
     return { statusCode, message, errors: [] };
   }
   return {
     statusCode,
     message: getMessage(statusCode) || message,
-    errors: statusCode === 401 || statusCode === 403 ? [] : errors,
+    errors: statusCode === 401 || statusCode === 403 || !Array.isArray(errors) ? [] : errors,
   };
 };
 
@@ -92,7 +95,7 @@ export const getData = async <T>(url: string, params?: any) => {
     const res = await apiInstance.get<ApiResponse<T>>(parsedUrl, { params });
     return res.data;
   } catch (err) {
-    throw throwError(err);
+    throw throwError(err, false, isHouseholdScopedRequest(url));
   }
 };
 
@@ -111,7 +114,7 @@ export const postData = async <T>(url: string, data: any) => {
     const res = await apiInstance.post<ApiResponse<T>>(parsedUrl, data);
     return res.data;
   } catch (err) {
-    throw throwError(err, url === apiEndpoint.auth.login);
+    throw throwError(err, url === apiEndpoint.auth.login, isHouseholdScopedRequest(url));
   }
 };
 
@@ -129,7 +132,24 @@ export const putData = async <T>(url: string, data: any) => {
     const res = await apiInstance.put<ApiResponse<T>>(parsedUrl, data);
     return res.data;
   } catch (err) {
-    throw throwError(err);
+    throw throwError(err, false, isHouseholdScopedRequest(url));
+  }
+};
+
+export const patchData = async <T>(url: string, data: any) => {
+  try {
+    const { url: parsedUrl, errorResponse } = parseDynamicParams(url, data);
+    if (errorResponse) {
+      throw {
+        ...errorResponse,
+        response: { data: errorResponse },
+      };
+    }
+
+    const res = await apiInstance.patch<ApiResponse<T>>(parsedUrl, data);
+    return res.data;
+  } catch (err) {
+    throw throwError(err, false, isHouseholdScopedRequest(url));
   }
 };
 
@@ -148,8 +168,7 @@ export const deleteData = async <T>(url: string, params?: any): Promise<ApiRespo
 
     return response.data;
   } catch (error: any) {
-    console.log("error", error);
-    throw throwError(error);
+    throw throwError(error, false, isHouseholdScopedRequest(url));
   }
 };
 

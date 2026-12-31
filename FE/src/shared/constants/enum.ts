@@ -23,9 +23,9 @@ export enum SortOrderEnum {
 }
 
 export enum GenderEnum {
-  MALE = "male",
-  FEMALE = "female",
-  OTHER = "other",
+  MALE = "MALE",
+  FEMALE = "FEMALE",
+  OTHER = "OTHER",
 }
 export const genderMap: Record<GenderEnum, string> = {
   [GenderEnum.MALE]: "Nam",
@@ -81,6 +81,10 @@ export enum RoleTypeEnum {
 export const roleTypeMap: Record<RoleTypeEnum, string> = {
   [RoleTypeEnum.SYSTEM]: "Hệ thống",
   [RoleTypeEnum.USER]: "Người dùng",
+};
+export const roleTypeMapEn: Record<RoleTypeEnum, string> = {
+  [RoleTypeEnum.SYSTEM]: "System",
+  [RoleTypeEnum.USER]: "Users",
 };
 
 export const attributeTypeMap: Record<AttributeTypeEnum, string> = {
@@ -142,223 +146,318 @@ export enum NotificationActionTypeEnum {
   DISMISS = "DISMISS",
 }
 
-export enum SkuCategoryEnum {
-  DRI = "Mũi khoan (Drill) - DRI",
-  ENM = "Mũi phay (End Mill) - ENM",
-  REM = "Mũi doa (Reamer) - REM",
-
-  SDR = "Mũi khoan bậc (Step Drill) - SDR",
-  SEM = "Mũi phay bậc (Step End Mill) - SEM",
-  SRM = "Mũi doa bậc (Step Reamer) - SRM",
-}
-export const stepCategories = [SkuCategoryEnum.SDR, SkuCategoryEnum.SEM, SkuCategoryEnum.SRM];
-
-export enum OrderStatusEnum {
-  PENDING = "pending", // chờ duyệt
-  LACK = "lack", // thiếu hàng
-  IN_PROGRESS = "in_progress", // đang thực hiện
-  COMPLETED = "completed", // đã hoàn thành
-  CANCELLED = "cancelled", // đã hủy
+export enum DiscountTypeEnum {
+  PERCENT = "percent",
+  AMOUNT = "amount",
 }
 
-export enum OrderLineTypeEnum {
-  NORMAL = "normal",
-  RETURN = "return",
+export enum NotificationTypeEnum {
+  SYSTEM = "system",
+  HOUSEHOLD = "household",
+  EXPIRY_WARNING = "expiry_warning", // Nhắc hạn dùng (trước 3 ngày)
+  SHOPPING_LIST = "shopping_list",
+  MEAL_PLAN = "meal_plan",
+}
+export enum ActionTypeEnum {
+  CREATE = "CREATE",
+  UPDATE = "UPDATE",
+  DELETE = "DELETE",
+  SYNC_FRIDGE = "SYNC_FRIDGE",
+  CONSUME_FEFO = "CONSUME_FEFO",
+  MARK_WASTE = "MARK_WASTE",
+  APPROVE = "APPROVE",
+  REJECT = "REJECT",
+  DAILY_WARNING = "DAILY_WARNING",
 }
 
-export const orderStatusMap: Record<OrderStatusEnum, string> = {
-  [OrderStatusEnum.PENDING]: "Chờ duyệt",
-  [OrderStatusEnum.LACK]: "Thiếu hàng",
-  [OrderStatusEnum.IN_PROGRESS]: "Đang thực hiện",
-  [OrderStatusEnum.COMPLETED]: "Đã hoàn thành",
-  [OrderStatusEnum.CANCELLED]: "Đã hủy",
+export enum FileTypeEnum {
+  IMAGE = "image",
+  VIDEO = "video",
+  DOCUMENT = "document",
+  AUDIO = "audio",
+  OTHER = "other",
+}
+
+export enum EntityTypeEnum {
+  AUTH = "auth",
+  USER = "user",
+  HOUSEHOLD = "household",
+  CATEGORY = "category",
+  UNIT = "unit",
+  INGREDIENT = "ingredient",
+  RECIPE = "recipe",
+  FRIDGE_ITEM = "fridge_item",
+  INVENTORY_TRANSACTION = "inventory_transaction",
+  SHOPPING_LIST = "shopping_list",
+  MEAL_PLAN = "meal_plan",
+  RECEIPT = "receipt",
+  AI_LOG = "ai_log",
+  NOTIFICATION = "notification",
+}
+
+export const entityTypeMap: Record<EntityTypeEnum, string> = {
+  [EntityTypeEnum.AUTH]: "Xác thực",
+  [EntityTypeEnum.USER]: "Người dùng",
+  [EntityTypeEnum.HOUSEHOLD]: "Hộ gia đình",
+  [EntityTypeEnum.CATEGORY]: "Danh mục",
+  [EntityTypeEnum.UNIT]: "Đơn vị",
+  [EntityTypeEnum.INGREDIENT]: "Nguyên liệu",
+  [EntityTypeEnum.RECIPE]: "Công thức",
+  [EntityTypeEnum.FRIDGE_ITEM]: "Mặt hàng tủ lạnh",
+  [EntityTypeEnum.INVENTORY_TRANSACTION]: "Giao dịch tồn kho",
+  [EntityTypeEnum.SHOPPING_LIST]: "Danh sách mua sắm",
+  [EntityTypeEnum.MEAL_PLAN]: "Kế hoạch bữa ăn",
+  [EntityTypeEnum.RECEIPT]: "Hóa đơn",
+  [EntityTypeEnum.AI_LOG]: "Nhật ký AI",
+  [EntityTypeEnum.NOTIFICATION]: "Thông báo",
 };
 
-export enum FundTypeEnum {
-  CASH = "cash",
-  BANK = "bank",
+export enum FileStatusEnum {
+  PENDING = "pending",
+  ACTIVE = "active",
+  ARCHIVED = "archived",
 }
 
-export const fundTypeMap: Record<FundTypeEnum, string> = {
-  cash: "Tiền mặt",
-  bank: "Ngân hàng",
+export const fileStatusMap: Record<FileStatusEnum, string> = {
+  [FileStatusEnum.PENDING]: "Đang chờ",
+  [FileStatusEnum.ACTIVE]: "Hoạt động",
+  [FileStatusEnum.ARCHIVED]: "Đã lưu trữ",
 };
 
-export enum IncomeExpenseTypeEnum {
-  INCOME = "income", // Thu
-  EXPENSE = "expense", // Chi
-}
-export const incomeExpenseTypeMap: Record<IncomeExpenseTypeEnum, string> = {
-  income: "Thu tiền",
-  expense: "Chi tiền",
-};
-
-export enum FundTransactionTypeEnum {
-  INCREASE = "increase",
-  DECREASE = "decrease",
+// =========================================================
+// 1. TÀI KHOẢN & HỘ GIA ĐÌNH
+// =========================================================
+export enum SystemRoleEnum {
+  USER = "USER",
+  ADMIN = "ADMIN",
 }
 
-export const fundTransactionTypeMap: Record<FundTransactionTypeEnum, string> = {
-  [FundTransactionTypeEnum.INCREASE]: "Tăng",
-  [FundTransactionTypeEnum.DECREASE]: "Giảm",
+export enum UserStatusEnum {
+  ACTIVE = "ACTIVE",
+  LOCKED = "LOCKED",
+  PENDING = "PENDING",
+}
+
+export const userStatusMap: Record<UserStatusEnum, string> = {
+  [UserStatusEnum.ACTIVE]: "Hoạt động",
+  [UserStatusEnum.LOCKED]: "Bị khóa",
+  [UserStatusEnum.PENDING]: "Chờ duyệt",
 };
 
-export enum FundTransactionRefTypeEnum {
-  INCOME = "income",
-  EXPENSE = "expense",
-  TRANSFER = "transfer",
-  ADJUSTMENT = "adjustment",
+export enum HouseholdMemberRoleEnum {
+  OWNER = "OWNER",
+  MEMBER = "MEMBER",
 }
-export const fundRefTypeMap: Record<FundTransactionRefTypeEnum, string> = {
-  [FundTransactionRefTypeEnum.INCOME]: "Thu tiền",
-  [FundTransactionRefTypeEnum.EXPENSE]: "Chi tiền",
-  [FundTransactionRefTypeEnum.TRANSFER]: "Chuyển quỹ",
-  [FundTransactionRefTypeEnum.ADJUSTMENT]: "Điều chỉnh quỹ",
+
+export const householdMemberRoleMap: Record<HouseholdMemberRoleEnum, string> = {
+  [HouseholdMemberRoleEnum.OWNER]: "Chủ hộ",
+  [HouseholdMemberRoleEnum.MEMBER]: "Thành viên",
 };
+
+export enum HouseholdStatusEnum {
+  ACTIVE = "ACTIVE",
+  ARCHIVED = "ARCHIVED",
+}
+
+export const householdStatusMap: Record<HouseholdStatusEnum, string> = {
+  [HouseholdStatusEnum.ACTIVE]: "Hoạt động",
+  [HouseholdStatusEnum.ARCHIVED]: "Đã lưu trữ",
+};
+
+export enum HouseholdLeaveRequestStatusEnum {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
+export const householdLeaveRequestStatusMap: Record<HouseholdLeaveRequestStatusEnum, string> = {
+  [HouseholdLeaveRequestStatusEnum.PENDING]: "Chờ duyệt",
+  [HouseholdLeaveRequestStatusEnum.APPROVED]: "Đã duyệt",
+  [HouseholdLeaveRequestStatusEnum.REJECTED]: "Từ chối",
+};
+
+export enum ActivityLevelEnum {
+  SEDENTARY = "SEDENTARY",
+  LIGHT = "LIGHT",
+  MODERATE = "MODERATE",
+  ACTIVE = "ACTIVE",
+  VERY_ACTIVE = "VERY_ACTIVE",
+}
+
+export enum DietTypeEnum {
+  NORMAL = "NORMAL",
+  VEGETARIAN = "VEGETARIAN",
+  VEGAN = "VEGAN",
+  LOW_CARB = "LOW_CARB",
+  KETO = "KETO",
+  HIGH_PROTEIN = "HIGH_PROTEIN",
+}
+
+export const dietTypeMap: Record<DietTypeEnum, string> = {
+  [DietTypeEnum.NORMAL]: "Bình thường",
+  [DietTypeEnum.VEGETARIAN]: "Chay",
+  [DietTypeEnum.VEGAN]: "Thuần chay",
+  [DietTypeEnum.LOW_CARB]: "Ít tinh bột",
+  [DietTypeEnum.KETO]: "Keto",
+  [DietTypeEnum.HIGH_PROTEIN]: "Giàu protein",
+};
+
+// =========================================================
+// 2. DANH MỤC CHUẨN HÓA & CÔNG THỨC
+// =========================================================
+export enum CategoryTypeEnum {
+  FOOD = "FOOD", // Loại thực phẩm (rau củ, thịt cá, đồ khô...)
+  STORAGE_ZONE = "STORAGE_ZONE", // Khu vực bảo quản
+}
+
+export const categoryTypeMap: Record<CategoryTypeEnum, string> = {
+  [CategoryTypeEnum.FOOD]: "Thực phẩm",
+  [CategoryTypeEnum.STORAGE_ZONE]: "Khu vực bảo quản",
+};
+
+export enum RecipeStatusEnum {
+  DRAFT = "DRAFT",
+  APPROVED = "APPROVED",
+}
+
+export const recipeStatusMap: Record<RecipeStatusEnum, string> = {
+  [RecipeStatusEnum.DRAFT]: "Nháp",
+  [RecipeStatusEnum.APPROVED]: "Đã duyệt",
+};
+
+// =========================================================
+// 3. KHO TỦ LẠNH, FEFO & SỔ CÁI TỒN KHO
+// =========================================================
+export enum StorageLocationEnum {
+  FRIDGE = "FRIDGE", // Ngăn mát
+  FREEZER = "FREEZER", // Ngăn đông
+  PANTRY = "PANTRY", // Đồ khô / kệ bếp
+}
+
+export enum FridgeItemStatusEnum {
+  AVAILABLE = "AVAILABLE", // Đang còn lô để dùng
+  CONSUMED = "CONSUMED", // Đã dùng hết qua nấu ăn
+  EXPIRED = "EXPIRED", // Đã hết hạn
+  DISCARDED = "DISCARDED", // Đã hủy / bỏ đi
+}
 
 export enum InventoryTransactionTypeEnum {
-  IN = "in",
-  OUT = "out",
+  PURCHASE_IN = "purchase_in", // Nhập lô sau mua sắm
+  COOK_OUT = "cook_out", // Dùng thực phẩm từ lô
+  WASTE = "waste", // Ghi nhận lãng phí
+  MANUAL_ADJUST = "manual_adjust", // Điều chỉnh kiểm kê / hoàn tác
 }
 
 export enum InventoryTransactionRefTypeEnum {
-  IN = "IN", // phieu nhap
-  OUT = "OUT", // phieu xuat
-  ADJUSTMENT = "ADJUSTMENT", // phieu dieu chinh
-  TRANSFER = "TRANSFER", // phieu chuyen kho
+  SHOPPING_LIST = "shoppingList",
+  ADJUSTMENT = "adjustment",
+  COOK = "cook",
+  WASTE = "waste",
 }
 
-export const inventoryRefTypeMap: Record<InventoryTransactionRefTypeEnum, string> = {
-  [InventoryTransactionRefTypeEnum.IN]: "Nhập kho",
-  [InventoryTransactionRefTypeEnum.OUT]: "Xuất kho",
-  [InventoryTransactionRefTypeEnum.ADJUSTMENT]: "Điều chỉnh tồn",
-  [InventoryTransactionRefTypeEnum.TRANSFER]: "Chuyển kho",
+export enum InventoryWasteReasonEnum {
+  EXPIRED = "expired",
+  SPOILED = "spoiled",
+  SPILLED = "spilled",
+  OTHER = "other",
+}
+
+export const inventoryTransactionTypeMap: Record<InventoryTransactionTypeEnum, string> = {
+  [InventoryTransactionTypeEnum.PURCHASE_IN]: "Nhập đồ",
+  [InventoryTransactionTypeEnum.COOK_OUT]: "Dùng thực phẩm",
+  [InventoryTransactionTypeEnum.WASTE]: "Ghi nhận lãng phí",
+  [InventoryTransactionTypeEnum.MANUAL_ADJUST]: "Điều chỉnh",
 };
 
-export enum PartnerTypeEnum {
-  CUSTOMER = "customer", // khách hàng
-  SUPPLIER = "supplier", // nhà cung cấp
-  SHIPPER = "shipper", // đơn vị vận chuyển
+export enum ExpiryAlertLevelEnum {
+  NORMAL = "NORMAL",
+  EXPIRING_SOON = "EXPIRING_SOON", // Trong ngưỡng <= 3 ngày
+  EXPIRED = "EXPIRED",
+  NO_EXPIRY = "NO_EXPIRY",
 }
-export const partnerTypeMap: Record<PartnerTypeEnum, string> = {
-  [PartnerTypeEnum.CUSTOMER]: "Khách hàng",
-  [PartnerTypeEnum.SUPPLIER]: "Nhà cung cấp",
-  [PartnerTypeEnum.SHIPPER]: "Đơn vị vận chuyển",
+
+export const expiryAlertLevelMap: Record<ExpiryAlertLevelEnum, string> = {
+  [ExpiryAlertLevelEnum.NORMAL]: "Bình thường",
+  [ExpiryAlertLevelEnum.EXPIRING_SOON]: "Sắp hết hạn",
+  [ExpiryAlertLevelEnum.EXPIRED]: "Đã hết hạn",
+  [ExpiryAlertLevelEnum.NO_EXPIRY]: "Không có hạn",
 };
 
-export enum PaymentType {
-  CASH = "cash",
-  BANK = "bank",
+export enum NotificationChannelEnum {
+  IN_APP = "IN_APP",
+  PUSH = "PUSH",
+  EMAIL = "EMAIL",
 }
 
-export enum DiscountTypeEnum {
-  AMOUNT = "amount",
-  PERCENT = "percent",
+export enum NotificationStatusEnum {
+  PENDING = "PENDING",
+  SENT = "SENT",
+  FAILED = "FAILED",
+  SKIPPED = "SKIPPED",
 }
 
-export enum PartnerDebtSideEnum {
-  PAYABLE = "payable", // phải trả
-  RECEIVABLE = "receivable", // phải thu
+// =========================================================
+// 4. DANH SÁCH MUA SẮM & KẾ HOẠCH BỮA ĂN
+// =========================================================
+export enum PlanningPeriodEnum {
+  DAILY = "DAILY",
+  WEEKLY = "WEEKLY",
 }
-export const partnerDebtSideMap: Record<PartnerDebtSideEnum, string> = {
-  [PartnerDebtSideEnum.PAYABLE]: "Phải trả",
-  [PartnerDebtSideEnum.RECEIVABLE]: "Phải thu",
+
+export const planningPeriodMap: Record<PlanningPeriodEnum, string> = {
+  [PlanningPeriodEnum.DAILY]: "Hàng ngày",
+  [PlanningPeriodEnum.WEEKLY]: "Hàng tuần",
 };
 
-export enum DebtDirectionEnum {
-  INCREASE = "increase", // tăng nợ
-  DECREASE = "decrease", // giảm nợ
+export enum ShoppingListStatusEnum {
+  OPEN = "open",
+  PARTIAL = "partial",
+  COMPLETED = "completed",
 }
 
-export enum DebtRefTypeEnum {
-  PURCHASE = "purchase", // nhập hàng
-  SALE = "sale", // bán hàng
-  PURCHASE_RETURN = "purchase_return", // trả hàng nhà cung cấp
-  SALE_RETURN = "sale_return", // trả hàng khách hàng
-
-  INCOME = "income", // thu tiền
-  EXPENSE = "expense", // chi tiền
-  DEBT_OFFSET = "debt_offset", // đối trừ công nợ
-  ADJUSTMENT = "adjustment", // điều chỉnh công nợ
-
-  SHIPPING_FEE = "shipping_fee", // phí vận chuyển
-}
-export const debtRefTypeMap: Record<DebtRefTypeEnum, string> = {
-  [DebtRefTypeEnum.PURCHASE]: "Nhập hàng",
-  [DebtRefTypeEnum.SALE]: "Bán hàng",
-  [DebtRefTypeEnum.PURCHASE_RETURN]: "Trả hàng nhà cung cấp",
-  [DebtRefTypeEnum.SALE_RETURN]: "Trả hàng khách hàng",
-  [DebtRefTypeEnum.INCOME]: "Thu tiền",
-  [DebtRefTypeEnum.EXPENSE]: "Chi tiền",
-  [DebtRefTypeEnum.DEBT_OFFSET]: "Đối trừ công nợ",
-  [DebtRefTypeEnum.ADJUSTMENT]: "Điều chỉnh công nợ",
-  [DebtRefTypeEnum.SHIPPING_FEE]: "Phí vận chuyển",
-};
-export enum OrderTypeEnum {
-  PURCHASE = "purchase",
-  SALE = "sale",
-  PURCHASE_RETURN = "purchase_return",
-  SALE_RETURN = "sale_return",
-}
-export const orderTypeMap: Record<OrderTypeEnum, string> = {
-  [OrderTypeEnum.PURCHASE]: "Đơn nhập hàng",
-  [OrderTypeEnum.SALE]: "Đơn bán hàng",
-  [OrderTypeEnum.PURCHASE_RETURN]: "Đơn trả hàng NCC",
-  [OrderTypeEnum.SALE_RETURN]: "Đơn KH trả hàng",
+export const shoppingListStatusMap: Record<ShoppingListStatusEnum, string> = {
+  [ShoppingListStatusEnum.OPEN]: "Mở",
+  [ShoppingListStatusEnum.PARTIAL]: "Chưa hoàn thành",
+  [ShoppingListStatusEnum.COMPLETED]: "Hoàn thành",
 };
 
-export enum LoyaltyPointTransactionTypeEnum {
-  INCREASE = "increase", // Tăng điểm
-  DECREASE = "decrease", // Giảm điểm
+export enum MealPlanStatusEnum {
+  DRAFT = "draft",
+  ACTIVE = "active",
+  ARCHIVED = "archived",
 }
 
-export enum LoyaltyPointRefTypeEnum {
-  ORDER = "order", // Từ đơn hàng (SALE hoặc SALE_RETURN)
-  ADJUSTMENT = "adjustment", // Điều chỉnh thủ công
-}
-
-export const loyaltyPointRefTypeMap: Record<LoyaltyPointRefTypeEnum, string> = {
-  [LoyaltyPointRefTypeEnum.ORDER]: "Đơn hàng",
-  [LoyaltyPointRefTypeEnum.ADJUSTMENT]: "Điều chỉnh",
+export const mealPlanStatusMap: Record<MealPlanStatusEnum, string> = {
+  [MealPlanStatusEnum.DRAFT]: "Bản nháp",
+  [MealPlanStatusEnum.ACTIVE]: "Đang hoạt động",
+  [MealPlanStatusEnum.ARCHIVED]: "Đã lưu trữ",
 };
 
-export enum ProductionStatusEnum {
-  DRAFT = "draft", // Nháp
-  IN_PROGRESS = "in_progress", // Đang sản xuất
-  COMPLETED = "completed", // Hoàn thành
-  CANCELLED = "cancelled", // Hủy
+export enum MealSlotEnum {
+  BREAKFAST = "breakfast",
+  LUNCH = "lunch",
+  DINNER = "dinner",
+  SNACK = "snack",
 }
 
-export const productionStatusMap: Record<ProductionStatusEnum, string> = {
-  [ProductionStatusEnum.DRAFT]: "Nháp",
-  [ProductionStatusEnum.IN_PROGRESS]: "Đang sản xuất",
-  [ProductionStatusEnum.COMPLETED]: "Hoàn thành",
-  [ProductionStatusEnum.CANCELLED]: "Hủy",
+export const mealSlotMap: Record<MealSlotEnum, string> = {
+  [MealSlotEnum.BREAKFAST]: "Bữa sáng",
+  [MealSlotEnum.LUNCH]: "Bữa trưa",
+  [MealSlotEnum.DINNER]: "Bữa tối",
+  [MealSlotEnum.SNACK]: "Bữa phụ",
 };
 
-export enum InventoryTypeEnum {
-  IMPORT = "import",
-  EXPORT = "export",
+// =========================================================
+// 5. AI, HÓA ĐƠN (BONUS) & AUDIT / FILE
+// =========================================================
+export enum AiContextTypeEnum {
+  RECIPE_SUGGEST = "RECIPE_SUGGEST",
+  MEAL_PLAN = "MEAL_PLAN",
+  OCR_RECEIPT = "OCR_RECEIPT",
 }
 
-export enum TableTypeEnum {
-  SMALL = "small",
-  MEDIUM = "medium",
-  LARGE = "large",
-}
-export const tableTypeMap: Record<TableTypeEnum, string> = {
-  [TableTypeEnum.SMALL]: "Nhỏ (1-2 chỗ)",
-  [TableTypeEnum.MEDIUM]: "Trung bình (3-4 chỗ)",
-  [TableTypeEnum.LARGE]: "Lớn (≥ 5 chỗ)",
-};
-export const chairCountMap = {
-  [TableTypeEnum.SMALL]: 2,
-  [TableTypeEnum.MEDIUM]: 4,
-  [TableTypeEnum.LARGE]: 8,
-};
-
-export enum TableShapeEnum {
-  SQUARE = "square",
-  ROUND = "round",
-  RECTANGLE = "rectangle",
+export enum ReceiptStatusEnum {
+  PENDING_REVIEW = "PENDING_REVIEW",
+  CONFIRMED = "CONFIRMED",
+  REJECTED = "REJECTED",
 }

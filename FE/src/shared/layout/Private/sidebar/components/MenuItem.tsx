@@ -2,7 +2,8 @@ import { MenuProps } from "antd";
 import { Link } from "react-router-dom";
 import { privateRoutesName } from "@/shared/constants/routerName";
 import { useGlobalData } from "@/shared/hooks/useGlobalData";
-import { checkAnyModule, checkModule } from "@/shared/utils/permission.util";
+import { useLanguage } from "@/shared/contexts/LanguageContext";
+import { checkAnyModule, checkModule, checkPermission } from "@/shared/utils/permission.util";
 import { ArchiveBoxIcon, Bars3Icon, ChartBarIcon } from "@heroicons/react/24/outline";
 import { Icon } from "@iconify/react";
 
@@ -44,82 +45,40 @@ export const isActivePath = (paths: string | string[]): boolean => {
 // Sidebar menu
 export const SideBarMenuItems = (): MenuItem[] => {
   const { permissions } = useGlobalData();
+  const { t } = useLanguage();
   const menuItems = [
     {
       key: privateRoutesName.dashboard,
       icon: <ChartBarIcon />,
-      label: <Link to={privateRoutesName.dashboard}>Tổng quan</Link>,
+      label: <Link to={privateRoutesName.dashboard}>{t("nav.report")}</Link>,
     },
 
-    checkAnyModule(permissions, ["item", "modifierGroup", "menu"]) && {
-      key: "products",
-      icon: <Icon icon="boxicons:food-menu" width="24" height="24" />,
-      label: <span>Mặt hàng</span>,
-      children: [
-        checkModule(permissions, "item") && {
-          key: privateRoutesName.products.item,
-          label: <Link to={privateRoutesName.products.item}>Danh sách mặt hàng</Link>,
-        },
-        checkModule(permissions, "modifierGroup") && {
-          key: privateRoutesName.products.modifierGroup,
-          label: <Link to={privateRoutesName.products.modifierGroup}>Nhóm lựa chọn</Link>,
-        },
-        checkModule(permissions, "menu") && {
-          key: privateRoutesName.products.menu,
-          label: <Link to={privateRoutesName.products.menu}>Thực đơn</Link>,
-        },
-      ],
+    checkModule(permissions, "household") && {
+      key: privateRoutesName.household,
+      icon: <Icon icon="solar:users-group-rounded-linear" />,
+      label: <Link to={privateRoutesName.household}>{t("nav.family")}</Link>,
     },
 
-    checkAnyModule(permissions, [
-      "ingredient",
-      "purchase",
-      "inventoryAdjustment",
-      "storeTransfer",
-    ]) && {
-      key: "inventories",
-      icon: <ArchiveBoxIcon />,
-      label: <span>Quản lý kho</span>,
-      children: [
-        checkModule(permissions, "ingredient") && {
-          key: privateRoutesName.inventories.ingredient,
-          label: <Link to={privateRoutesName.inventories.ingredient}>Nguyên liệu</Link>,
-        },
-        checkModule(permissions, "purchase") && {
-          key: privateRoutesName.inventories.purchase,
-          label: <Link to={privateRoutesName.inventories.purchase}>Nhập hàng</Link>,
-        },
-        checkModule(permissions, "inventoryAdjustment") && {
-          key: privateRoutesName.inventories.adjustment,
-          label: <Link to={privateRoutesName.inventories.adjustment}>Kiểm kho</Link>,
-        },
-        checkModule(permissions, "storeTransfer") && {
-          key: privateRoutesName.inventories.transfer,
-          label: <Link to={privateRoutesName.inventories.transfer}>Chuyển kho</Link>,
-        },
-      ],
-    },
-
-    checkAnyModule(permissions, ["store", "area", "customer", "user", "role"]) && {
+    checkAnyModule(permissions, ["user", "role", "category", "ingredient"]) && {
       key: "categories",
       icon: <Bars3Icon />,
-      label: <span>Danh mục</span>,
+      label: <span>{t("nav.categories")}</span>,
       children: [
-        checkModule(permissions, "store") && {
-          key: privateRoutesName.categories.store,
-          label: <Link to={privateRoutesName.categories.store}>Cửa hàng</Link>,
-        },
-        checkModule(permissions, "area") && {
-          key: privateRoutesName.categories.area.page,
-          label: <Link to={privateRoutesName.categories.area.page}>Khu vực</Link>,
-        },
         checkModule(permissions, "user") && {
           key: privateRoutesName.categories.user,
-          label: <Link to={privateRoutesName.categories.user}>Nhân sự</Link>,
+          label: <Link to={privateRoutesName.categories.user}>{t("nav.users")}</Link>,
         },
         checkModule(permissions, "role") && {
           key: privateRoutesName.categories.permission,
-          label: <Link to={privateRoutesName.categories.permission}>Phân quyền hệ thống</Link>,
+          label: <Link to={privateRoutesName.categories.permission}>{t("nav.permissions")}</Link>,
+        },
+        checkModule(permissions, "category") && {
+          key: privateRoutesName.inventories.recipe,
+          label: <Link to={privateRoutesName.inventories.recipe}>{t("nav.recipes")}</Link>,
+        },
+        checkModule(permissions, "ingredient") && {
+          key: privateRoutesName.inventories.ingredient,
+          label: <Link to={privateRoutesName.inventories.ingredient}>{t("nav.ingredients")}</Link>,
         },
       ],
     },
@@ -130,4 +89,31 @@ export const SideBarMenuItems = (): MenuItem[] => {
 
 export const sideBarMenuItem = () => {
   return SideBarMenuItems();
+};
+
+export const useAdminMenuItems = (): MenuItem[] => {
+  const { permissions } = useGlobalData();
+  const { t } = useLanguage();
+  const entries = [
+    { path: privateRoutesName.dashboard, label: t("nav.overview"), icon: "solar:widget-linear" },
+    { path: privateRoutesName.categories.user, label: t("nav.users"), icon: "solar:users-group-rounded-linear", module: "user" as const },
+    { path: privateRoutesName.categories.permission, label: t("nav.permissions"), icon: "solar:shield-user-linear", module: "role" as const },
+    { path: privateRoutesName.inventories.ingredient, label: t("nav.ingredients"), icon: "solar:leaf-linear", module: "ingredient" as const },
+    { path: privateRoutesName.inventories.recipe, label: t("nav.adminRecipes"), icon: "solar:notebook-linear", module: "recipe" as const },
+  ];
+
+  return [
+    {
+      key: "admin",
+      type: "group",
+      label: t("nav.management"),
+      children: entries
+        .filter((entry) => !entry.module || checkModule(permissions, entry.module))
+        .map((entry) => ({
+          key: entry.path,
+          icon: <Icon icon={entry.icon} />,
+          label: <Link to={entry.path}>{entry.label}</Link>,
+        })),
+    },
+  ];
 };

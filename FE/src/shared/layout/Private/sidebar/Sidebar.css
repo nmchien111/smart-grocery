@@ -10,3 +10,9 @@
 .ant-menu .ant-menu-submenu-selected.ant-menu-submenu .ant-menu-item-icon {
   color: var(--primary-color);
 }
+.admin-panel .ant-menu .ant-menu-item-selected.ant-menu-item .ant-menu-item-icon {
+  color: #16a34a;
+}
+.admin-panel .ant-menu .ant-menu-item.ant-menu-item-selected {
+  background-color: rgba(22, 163, 74, 0.12);
+}

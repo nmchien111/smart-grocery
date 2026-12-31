@@ -26,6 +26,15 @@ export const apiEndpoint = {
 
   household: {
     base: "/household",
+    current: "/household/current",
+    join: "/household/join",
+    inviteCode: (id: string) => `/household/${encodeURIComponent(id)}/invite-code`,
+    members: (id: string) => `/household/${encodeURIComponent(id)}/members`,
+    leaveRequests: (id: string) => `/household/${encodeURIComponent(id)}/leave-requests`,
+    myLeaveRequest: (id: string) => `/household/${encodeURIComponent(id)}/leave-requests/me`,
+    leaveRequest: (id: string, requestId: string) =>
+      `/household/${encodeURIComponent(id)}/leave-requests/${encodeURIComponent(requestId)}`,
+    transferOwnership: (id: string) => `/household/${encodeURIComponent(id)}/transfer-ownership`,
   },
 
   store: {
@@ -141,20 +150,6 @@ export const apiEndpoint = {
     base: "/purchase",
   },
 
-  // TODO: Khách hàng
-  customer: {
-    base: "/customer",
-    subType: "/customer/:partnerId/sub-type",
-    customerContact: "/customer/:partnerId/contact",
-  },
-
-  // TODO: Nhà cung cấp
-  supplier: {
-    base: "/supplier",
-    subType: "/supplier/:partnerId/sub-type",
-    supplierContact: "/supplier/:partnerId/contact",
-  },
-
   // TODO: Nhân sự
   user: {
     base: "/user",
@@ -172,14 +167,6 @@ export const apiEndpoint = {
     line: "/store-transfer/:transferId/line",
   },
 
-  // TODO: Công nợ
-  debt: {
-    report: "/partner-debt/report",
-    transaction: "/partner-debt/transaction",
-    adjustment: "/partner-debt/adjustment",
-    offset: "/partner-debt/offset",
-  },
-
   // TODO: Thuế VAT
   vat: {
     transaction: "/vat-debt/report",
@@ -189,5 +176,61 @@ export const apiEndpoint = {
   // TODO: Phân quyền
   role: {
     base: "/role",
+  },
+
+  shoppingList: {
+    base: "/shopping-list",
+    item: "/shopping-list-item",
+    items: (listId: string) => `/shopping-list/${encodeURIComponent(listId)}/items`,
+  },
+
+  fridgeItem: {
+    base: "/fridge-item",
+    consume: "/fridge-item/:id/consume",
+    consumeById: (id: string) => `/fridge-item/${encodeURIComponent(id)}/consume`,
+    wasteById: (id: string) => `/fridge-item/${encodeURIComponent(id)}/waste`,
+  },
+
+  inventoryTransaction: {
+    base: "/inventory-transaction",
+  },
+
+  recipe: {
+    base: "/recipe",
+    aiDrafts: "/recipe/ai-drafts",
+    images: "/recipe/images",
+  },
+
+  dietaryProfile: {
+    base: "/dietary-profile",
+    mine: "/dietary-profile/me",
+    onboarding: "/dietary-profile/me/onboarding",
+    members: "/dietary-profile/members",
+    aiConsent: "/dietary-profile/me/ai-consent",
+    consentedMembers: "/dietary-profile/consented-members", // nếu BE có endpoint liệt kê thành viên đã opt-in
+    geminiConsent: "/dietary-profile/me/gemini-consent",
+    geminiConsentedMembers: "/dietary-profile/gemini-consented-members",
+  },
+
+  mealPlan: {
+    base: "/meal-plan",
+    week: "/meal-plan/week",
+    items: "/meal-plan/items",
+    itemById: (itemId: string) => `/meal-plan/items/${encodeURIComponent(itemId)}`,
+    requirements: "/meal-plan/requirements",
+    requirementsShoppingList: "/meal-plan/requirements/shopping-list",
+    aiSuggest: "/meal-plan/ai-suggest",
+    aiConfirm: "/meal-plan/ai-confirm",
+  },
+
+  report: {
+    base: "/report",
+    overview: "/report/overview",
+    inventory: "/report/inventory",
+    spending: "/report/spending",
+  },
+
+  ai: {
+    suggestRecipes: "/ai/suggest-recipes",
   },
 };

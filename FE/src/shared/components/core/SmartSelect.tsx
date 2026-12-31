@@ -41,7 +41,7 @@ export function SmartSelect<T extends Record<string, any>>({
   return (
     <Select
       loading={loading}
-      value={value as any}
+      value={value == null ? undefined : { value }}
       onChange={(data: any) => onChange?.(data?.value)}
       className={`w-full ${CLASSNAME.inputHeight}${className ? ` ${className}` : ""}`}
       showSearch

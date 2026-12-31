@@ -36,10 +36,7 @@ const UserBar: React.FC<UserBarProps> = ({}) => {
       okText: "Xác nhận",
       cancelText: "Hủy",
       onOk: () => {
-        logout();
-        setTimeout(() => {
-          navigate(publicRoutesName.login);
-        }, 1000);
+        logout(undefined, { onSuccess: () => navigate(publicRoutesName.login, { replace: true }) });
       },
     });
   };
@@ -74,11 +71,7 @@ const UserBar: React.FC<UserBarProps> = ({}) => {
     {
       key: "logout",
       label: "Đăng xuất",
-      onClick: () => {
-        handleLogout();
-        localStorage.clear();
-        sessionStorage.clear();
-      },
+      onClick: handleLogout,
       icon: <ArrowLeftStartOnRectangleIcon className="w-5 h-5" />,
     },
   ];

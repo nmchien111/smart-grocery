@@ -3,7 +3,6 @@ import { Input, Modal, Form, Checkbox } from "antd";
 import { FormProps } from "antd/lib";
 import SubmitButton from "@/shared/components/button/SubmitButton";
 import {
-  AttributeTypeEnum,
   FileCategoryEnum,
   FileEntityEnum,
 } from "@/shared/constants/enum";
@@ -18,7 +17,6 @@ import { getMainImage } from "@/shared/utils/file.util";
 import Label from "@/shared/components/display/Label";
 import { DatePickerCustom } from "@/shared/components/input";
 import useAppMessage from "@/shared/hooks/useAppMessage";
-import { AttributeManagerSelect } from "@/modules/attribute";
 import { RoleTreeSelect } from "@/modules/role";
 import { CLASSNAME } from "@/shared/constants/ui";
 
@@ -34,7 +32,6 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
   const { message } = useAppMessage();
   const [form] = Form.useForm<User>();
   const canLogin = Form.useWatch("canLogin", form);
-  const position = Form.useWatch("position", form);
   const role = Form.useWatch("role", form);
   const state = Form.useWatch(["address", "state"], form);
   const id = editData?.id || randomId();
@@ -106,13 +103,13 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
         initialValues={{ canLogin: false }}
       >
         <div
-          className={`flex items-start overflow-hidden gap-8 transition-all ease-in-out ${canLogin ? "w-[960px]" : "w-[472px]"}`}
+          className={`flex flex-col lg:flex-row lg:items-start max-h-[70vh] overflow-y-auto lg:overflow-hidden gap-4 lg:gap-8 transition-all ease-in-out ${canLogin ? "w-[calc(100vw-80px)] sm:w-[472px] lg:w-[min(960px,calc(100vw-80px))]" : "w-[calc(100vw-80px)] sm:w-[472px]"}`}
         >
           <div
-            className={`flex flex-col max-h-[70vh] overflow-y-auto scrollbar-hide pr-1 transition-[width] duration-300 ease-in-out ${canLogin ? "w-[560px]" : "w-full"}`}
+            className={`flex flex-col shrink-0 lg:shrink lg:max-h-[70vh] lg:overflow-y-auto scrollbar-hide pr-1 transition-[width] duration-300 ease-in-out ${canLogin ? "w-full lg:w-[560px]" : "w-full"}`}
           >
-            <div className="relative">
-              <div className="absolute bottom-0 left-0 mb-0">
+            <div className="relative flex flex-col-reverse gap-3 sm:block">
+              <div className="self-center sm:absolute sm:bottom-0 sm:left-0">
                 <Form.Item name="canLogin" valuePropName="checked" noStyle>
                   <Checkbox>Cho phép đăng nhập</Checkbox>
                 </Form.Item>
@@ -131,7 +128,7 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 mt-8">
+            <div className="grid grid-cols-1 sm:grid-cols-2 sm:gap-4 mt-4 sm:mt-8">
               <Form.Item
                 name="name"
                 label={<Label title="Tên nhân sự" required />}
@@ -192,17 +189,7 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
               <Form.Item name="dob" label={<Label title="Ngày sinh" />}>
                 <DatePickerCustom onlyDate />
               </Form.Item>
-
-              <Form.Item name="positionId" label={<Label title="Vị trí công việc" />}>
-                <AttributeManagerSelect
-                  type={AttributeTypeEnum.EMPLOYEE_POSITION}
-                  defaultData={position}
-                  onChangeData={(value) => form.setFieldValue("position", value)}
-                />
-              </Form.Item>
             </div>
-
-            <Form.Item name="position" hidden />
 
             <Form.Item name="note" label={<Label title="Ghi chú" />}>
               <Input.TextArea
@@ -217,7 +204,7 @@ export const AddUpdateUserModal: React.FC<AddUpdateModalProps<User>> = ({
           </div>
 
           {canLogin && (
-            <div className="flex flex-col h-full w-1/2 gap-4 pt-5">
+            <div className="flex flex-col shrink-0 lg:shrink lg:h-full w-full lg:w-1/2 lg:gap-4 lg:pt-5">
               <Form.Item
                 name="username"
                 label={<Label title="Tên đăng nhập" required={canLogin} />}

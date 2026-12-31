@@ -16,10 +16,12 @@ import {
 } from "@/module/auth/auth.validator";
 const UsernameSchema = z.preprocess(
   normalizeUsernameInput,
-  z.string().max(100).refine(
-    (value) => !value.toLowerCase().includes("admin"),
-    { message: "username.reserved" },
-  ),
+  z
+    .string()
+    .max(100)
+    .refine((value) => !value.toLowerCase().includes("admin"), {
+      message: "username.reserved",
+    }),
 );
 
 export const CreateUserSchema = BaseCreateSchema.extend({
@@ -31,7 +33,10 @@ export const CreateUserSchema = BaseCreateSchema.extend({
     normalizeEmailInput,
     z.string().email().max(255).optional(),
   ),
-  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
+  phone: z.preprocess(
+    normalizePhoneInput,
+    z.string().max(32).nullable().optional(),
+  ),
   gender: z.enum(GenderEnum).optional(),
   dob: DateTransform.optional(),
   roleId: z.uuid().optional(),
@@ -39,6 +44,8 @@ export const CreateUserSchema = BaseCreateSchema.extend({
   address: AddressSchema.optional(),
   canLogin: z.boolean(),
   positionId: z.uuid().nullish(),
+  weight: z.number().min(0).optional(),
+  height: z.number().min(0).optional(),
 }).superRefine((data, ctx) => {
   if (!data.canLogin) return;
 
@@ -81,7 +88,10 @@ export const UpdateUserSchema = BaseUpdateSchema.extend({
     normalizeEmailInput,
     z.string().email().max(255).optional(),
   ),
-  phone: z.preprocess(normalizePhoneInput, z.string().max(32).optional()),
+  phone: z.preprocess(
+    normalizePhoneInput,
+    z.string().max(32).nullable().optional(),
+  ),
   gender: z.enum(GenderEnum).optional(),
   dob: DateTransform.optional(),
   roleId: z.uuid().nullable().optional(),
@@ -90,6 +100,8 @@ export const UpdateUserSchema = BaseUpdateSchema.extend({
   address: AddressSchema.optional(),
   canLogin: z.boolean().optional(),
   positionId: z.uuid().nullish(),
+  weight: z.number().min(0).optional(),
+  height: z.number().min(0).optional(),
 });
 
 export const UserQuerySchema = BaseQuerySchema;

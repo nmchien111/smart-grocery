@@ -15,6 +15,8 @@ import PublicLayout from "./shared/layout/Public";
 import AuthMiddleware from "./shared/middleware/AuthMiddleware";
 import PrivateLayout from "./shared/layout/Private";
 import MobileLayout from "./shared/layout/Mobile";
+import { OnboardingPage } from "./modules/dietaryProfile";
+import { privateRoutesName } from "./shared/constants/routerName";
 
 dayjs.locale("vi");
 
@@ -158,6 +160,15 @@ const App: React.FC = () => {
                 />
               );
             })}
+
+            <Route
+              path={privateRoutesName.onboarding}
+              element={
+                <AuthMiddleware>
+                  <OnboardingPage />
+                </AuthMiddleware>
+              }
+            />
 
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
